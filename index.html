@@ -1095,13 +1095,13 @@ function createDefaultData() {
     portalLinks: createDefaultLinks(),
     deadlines: { rhpk: 4, caput: 6, rapk: 8 },
     teams: [
-      { id: 'nanda',         name: 'Ketua: Nanda Siska Yasinta',    pic: 'Nanda Siska Yasinta, S.T',      jabatan: 'PFM Ahli Pertama',              phone: '6281256781001', email: 'nanda.sambas@pom.go.id' },
-      { id: 'nazmul',        name: 'Ketua: Nazmul Asri',            pic: 'Nazmul Asri, S.Si.',            jabatan: 'PFM Ahli Pertama',              phone: '6281256781002', email: 'nazmul.sambas@pom.go.id' },
-      { id: 'vera',          name: 'Ketua: apt. Vera Yuniar',       pic: 'apt. Vera Yuniar, S.Farm.',     jabatan: 'PFM Ahli Pertama',              phone: '6281256781003', email: 'vera.sambas@pom.go.id' },
-      { id: 'aziz',          name: 'Ketua: Abdul Aziz',             pic: 'Abdul Aziz, S.P',               jabatan: 'Penata Kelola Obat & Makanan',  phone: '6281256781004', email: 'aziz.sambas@pom.go.id' },
-      { id: 'edward',        name: 'Ketua: Edward P. Samosir',      pic: 'Edward Parulian Samosir, SH',   jabatan: 'PFM Ahli Pertama',              phone: '6281256781005', email: 'edward.sambas@pom.go.id' },
-      { id: 'muharlinawati', name: 'Ketua: Muharlinawati',          pic: 'Muharlinawati, S.TP',           jabatan: 'Penata Kelola Obat & Makanan',  phone: '6281256781006', email: 'muharlinawati.sambas@pom.go.id' },
-      { id: 'syamsul',       name: 'Ketua: M. Syamsul Rizal',       pic: 'Muhammad Syamsul Rizal, A.Md.', jabatan: 'Pengelola Layanan Operasional', phone: '6281256781007', email: 'syamsul.sambas@pom.go.id' }
+      { id: 'nanda',         name: 'Ketua: Nanda Siska Yasinta',    pic: 'Nanda Siska Yasinta, S.T',      jabatan: 'PFM Ahli Pertama',              nip: '', fungsi: 'Pemeriksaan',                     phone: '' },
+      { id: 'nazmul',        name: 'Ketua: Nazmul Asri',            pic: 'Nazmul Asri, S.Si.',            jabatan: 'PFM Ahli Pertama',              nip: '', fungsi: 'Pengujian & Tata Usaha',          phone: '' },
+      { id: 'vera',          name: 'Ketua: apt. Vera Yuniar',       pic: 'apt. Vera Yuniar, S.Farm.',     jabatan: 'PFM Ahli Pertama',              nip: '', fungsi: 'Informasi & Komunikasi (Infokom)', phone: '' },
+      { id: 'aziz',          name: 'Ketua: Abdul Aziz',             pic: 'Abdul Aziz, S.P',               jabatan: 'Penata Kelola Obat & Makanan',  nip: '', fungsi: 'Pemeriksaan & Infokom',           phone: '' },
+      { id: 'edward',        name: 'Ketua: Edward P. Samosir',      pic: 'Edward Parulian Samosir, SH',   jabatan: 'PFM Ahli Pertama',              nip: '', fungsi: 'Penindakan',                      phone: '' },
+      { id: 'muharlinawati', name: 'Ketua: Muharlinawati',          pic: 'Muharlinawati, S.TP',           jabatan: 'Penata Kelola Obat & Makanan',  nip: '', fungsi: 'Pengujian',                       phone: '' },
+      { id: 'syamsul',       name: 'Ketua: M. Syamsul Rizal',       pic: 'Muhammad Syamsul Rizal, A.Md.', jabatan: 'Pengelola Layanan Operasional', nip: '', fungsi: 'Tata Usaha',                      phone: '' }
     ],
     caput: [
       { id: 'RO-01', kode: '3151.QMA.001', nama: 'Sarana Produksi & Distribusi Sediaan Farmasi & Pangan Olahan Diperiksa', teamId: 'nanda', satuan: 'Sarana', targetVol: 240, realisasiVol: 218, pcro: 92.5, realisasiAnggaran: 89.4, status: 'terverifikasi', updatedAt: '03 Des 2026 10:15', buktiUrl: OFFICIAL_URLS.caput, kendala: 'Pemeriksaan wilayah Sambas & Bengkayang tuntas sesuai rencana.', catatanReviewer: 'Volume dan PCRO telah sesuai SAKTI.' },
@@ -1142,6 +1142,16 @@ function createDefaultData() {
   };
 }
 
+const DEFAULT_TEAM_FUNGSI = {
+  nanda: 'Pemeriksaan',
+  nazmul: 'Pengujian & Tata Usaha',
+  vera: 'Informasi & Komunikasi (Infokom)',
+  aziz: 'Pemeriksaan & Infokom',
+  edward: 'Penindakan',
+  muharlinawati: 'Pengujian',
+  syamsul: 'Tata Usaha'
+};
+
 function ensureStateShape(obj) {
   if (!obj.portalLinks || !obj.portalLinks.length) obj.portalLinks = createDefaultLinks();
   if (!obj.photos || typeof obj.photos !== 'object') obj.photos = {};
@@ -1150,6 +1160,12 @@ function ensureStateShape(obj) {
   if (typeof obj.lastSyncedAt !== 'string') obj.lastSyncedAt = '';
   if (typeof obj.syncAutoPollSec !== 'number') obj.syncAutoPollSec = 30;
   if (typeof obj.pendingSync !== 'boolean') obj.pendingSync = false;
+  if (Array.isArray(obj.teams)) {
+    obj.teams.forEach(t => {
+      if (typeof t.nip !== 'string') t.nip = '';
+      if (typeof t.fungsi !== 'string' || !t.fungsi.trim()) t.fungsi = DEFAULT_TEAM_FUNGSI[t.id] || '';
+    });
+  }
   return obj;
 }
 
@@ -1567,7 +1583,7 @@ function initRealtimeListeners() {
   updateLiveClockAndCountdowns();
   updateSyncPill();
   startAutoPoll();
-  if (isGasWebApp()) {
+  if (hasCloudChannel()) {
     setTimeout(() => syncPullNow(true), 600);
   }
 }
@@ -1851,7 +1867,7 @@ function openTeam360Modal(teamId) {
         <div>
           <div style="font-size:15px; font-weight:800;">${esc(t.pic)}</div>
           <div style="font-size:12px; color:var(--text-muted);">${esc(t.jabatan || t.name)}</div>
-          <div style="font-size:11.5px; color:var(--text-muted); margin-top:2px;" class="mono">${esc(t.phone || '-')} · ${esc(t.email || '-')}</div>
+          <div style="font-size:11.5px; color:var(--text-muted); margin-top:2px;" class="mono">NIP: ${esc(t.nip || 'Belum diisi')} · Fungsi: ${esc(t.fungsi || '-')}</div>
         </div>
       </div>
       <div style="text-align:right;">
@@ -3191,10 +3207,10 @@ function renderSettings() {
       </div>
 
       <div class="card">
-        <div class="card-header"><div><h2 class="card-title">Master Tim Kerja &amp; Kontak PIC</h2><p class="card-sub">Daftar PIC Loka POM di Kabupaten Sambas · Klik foto untuk mengganti</p></div><button class="btn btn-primary btn-sm" onclick="openTeamModal(null)">+ Tambah Tim</button></div>
+        <div class="card-header"><div><h2 class="card-title">Master Tim Kerja &amp; Profil Ketua Tim</h2><p class="card-sub">Daftar Ketua Tim Kerja Loka POM di Kabupaten Sambas · Klik foto atau tombol Ubah untuk melengkapi NIP &amp; Fungsi</p></div><button class="btn btn-primary btn-sm" onclick="openTeamModal(null)">+ Tambah Tim</button></div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Ketua Tim Kerja</th><th>Tim Kerja / Klaster</th><th>No. WhatsApp</th><th>Email Dinas</th><th class="text-right">Aksi</th></tr></thead>
+            <thead><tr><th>Ketua Tim Kerja</th><th>Tim Kerja / Klaster</th><th>NIP</th><th>Fungsi</th><th class="text-right">Aksi</th></tr></thead>
             <tbody>
               ${state.teams.map((t, i) => `
                 <tr>
@@ -3208,8 +3224,8 @@ function renderSettings() {
                     </div>
                   </td>
                   <td style="font-weight:700"><span class="badge-dot" style="display:inline-block; background:${TEAM_COLORS[i % TEAM_COLORS.length].hex}; margin-right:8px;"></span>${esc(t.name)}</td>
-                  <td class="mono tabular">${esc(t.phone)}</td>
-                  <td style="color:var(--text-muted)">${esc(t.email)}</td>
+                  <td class="mono tabular" style="${t.nip ? 'font-weight:600;' : 'color:var(--text-muted); font-style:italic;'}">${esc(t.nip || 'Belum diisi')}</td>
+                  <td><span class="badge" style="background:rgba(2,132,199,0.10); color:#0284c7; font-weight:700;">${esc(t.fungsi || '-')}</span></td>
                   <td class="text-right" style="white-space:nowrap;">
                     <button class="btn btn-sm" onclick="openPhotoModal('${jsEsc(t.pic)}', event)">📷 Foto</button>
                     <button class="btn btn-sm" onclick="openTeamModal('${t.id}')">Ubah</button>
@@ -3371,17 +3387,18 @@ function createItem(type) {
   saveState(); closeModal(); showToast('Item berhasil ditambahkan.'); render();
 }
 function openTeamModal(id) {
-  const t = id ? getTeam(id) : { id: '', name: '', pic: '', phone: '', email: '' };
-  openModal(id ? `Ubah ${t.name}` : 'Tambah Tim Kerja', 'Data PIC untuk koordinasi', `
+  const t = id ? getTeam(id) : { id: '', name: '', pic: '', jabatan: '', nip: '', fungsi: '', phone: '' };
+  openModal(id ? `Ubah ${t.name}` : 'Tambah Tim Kerja', 'Data Ketua Tim Kerja (NIP & Fungsi)', `
     ${id ? `<div style="display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 12px; border-radius:12px; background:var(--surface-subtle); border:1px solid var(--border);"><div style="display:flex; align-items:center; gap:10px;">${renderAvatar(t.pic, 46, t.id, true)}<div><div style="font-weight:700; font-size:13px;">${esc(t.pic)}</div><div style="font-size:11.5px; color:var(--text-muted)">Klik foto atau tombol untuk pasang foto asli</div></div></div><button type="button" class="btn btn-sm btn-primary" onclick="openPhotoModal('${jsEsc(t.pic)}', event)">📷 Ganti Foto</button></div>` : ''}
-    <div class="grid-2"><div><label class="field-label">Nama Tim Kerja</label><input id="t-name" class="input" style="width:100%" value="${esc(t.name)}"/></div><div><label class="field-label">Nama PIC</label><input id="t-pic" class="input" style="width:100%" value="${esc(t.pic)}"/></div><div><label class="field-label">No. WA (628...)</label><input id="t-phone" class="input mono" style="width:100%" value="${esc(t.phone)}"/></div><div><label class="field-label">Email Dinas</label><input id="t-email" class="input" style="width:100%" value="${esc(t.email)}"/></div></div>`, `<button class="btn" onclick="closeModal()">Batal</button><button class="btn btn-primary" onclick="saveTeam('${id || ''}')">Simpan</button>`);
+    <div class="grid-2"><div><label class="field-label">Nama Tim Kerja / Klaster</label><input id="t-name" class="input" style="width:100%" value="${esc(t.name)}"/></div><div><label class="field-label">Nama Ketua Tim (PIC)</label><input id="t-pic" class="input" style="width:100%" value="${esc(t.pic)}"/></div><div><label class="field-label">NIP (18 Digit)</label><input id="t-nip" class="input mono" style="width:100%" placeholder="Contoh: 199501012020122001" value="${esc(t.nip || '')}"/></div><div><label class="field-label">Fungsi</label><input id="t-fungsi" class="input" style="width:100%" placeholder="Contoh: Pemeriksaan / Pengujian / Infokom / Penindakan / Tata Usaha" value="${esc(t.fungsi || '')}"/></div></div>
+    <div><label class="field-label">No. WhatsApp (Opsional — hanya untuk tombol kirim pengingat WA)</label><input id="t-phone" class="input mono" style="width:100%" placeholder="628xxxxxxxxxx" value="${esc(t.phone || '')}"/></div>`, `<button class="btn" onclick="closeModal()">Batal</button><button class="btn btn-primary" onclick="saveTeam('${id || ''}')">Simpan</button>`);
 }
 function saveTeam(id) {
-  const name = document.getElementById('t-name').value.trim(), pic = document.getElementById('t-pic').value.trim(), phone = document.getElementById('t-phone').value.trim().replace(/[^0-9]/g,''), email = document.getElementById('t-email').value.trim();
-  if (!name || !pic) return showToast('Nama Tim dan PIC wajib diisi.', 'warning');
-  if (id) { const t = state.teams.find(x => x.id === id); if (t) Object.assign(t, { name, pic, phone, email }); }
-  else state.teams.push({ id: 'tim-' + Date.now(), name, pic, phone, email });
-  saveState(); closeModal(); showToast('Data Tim disimpan.'); render();
+  const name = document.getElementById('t-name').value.trim(), pic = document.getElementById('t-pic').value.trim(), nip = document.getElementById('t-nip').value.trim().replace(/[^0-9 ]/g,''), fungsi = document.getElementById('t-fungsi').value.trim(), phone = document.getElementById('t-phone').value.trim().replace(/[^0-9]/g,'');
+  if (!name || !pic) return showToast('Nama Tim dan Nama Ketua Tim wajib diisi.', 'warning');
+  if (id) { const t = state.teams.find(x => x.id === id); if (t) Object.assign(t, { name, pic, nip, fungsi, phone }); }
+  else state.teams.push({ id: 'tim-' + Date.now(), name, pic, jabatan: '', nip, fungsi, phone });
+  saveState(); closeModal(); showToast('Data Ketua Tim (NIP & Fungsi) disimpan.'); render();
 }
 function saveDeadlines() {
   state.deadlines.rhpk = Number(document.getElementById('dl-rhpk').value) || 4;
