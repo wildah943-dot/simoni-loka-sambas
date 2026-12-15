@@ -6,9 +6,6 @@
   <title>SIMONI BPOM // AI Command Center | Loka POM di Kabupaten Sambas</title>
   <meta name="description" content="Subsite AI Command Center monitoring pelaporan awal bulan (Capaian Output, Kertas Kerja RHPK, dan Capaian RAPK) Loka POM di Kabupaten Sambas — Badan POM RI." />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 68'%3E%3Cpath d='M32 3L7 12v19c0 16 10.6 30 25 34 14.4-4 25-18 25-34V12L32 3z' fill='%23003B73' stroke='%2300A651' stroke-width='3'/%3E%3Cpath d='M32 7.5L11.5 15v15.5c0 13.2 8.7 24.8 20.5 28.4 11.8-3.6 20.5-15.2 20.5-28.4V15L32 7.5z' fill='%23ffffff'/%3E%3Cpath d='M18 33c3 9 8.5 16 14 20 8-7 13-19 15-34l-6 4c-2.5 11-7 19-12 22-4-2-7.5-6-11-12z' fill='%23003B73'/%3E%3Cpath d='M35 49c6-7 10.5-17 12.5-30l3.5-2c-2 15-7.5 26-16 32z' fill='%2300A651'/%3E%3C/svg%3E" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
 /* ==========================================================================
    SIMONI 3D — Loka POM di Kabupaten Sambas
@@ -432,6 +429,7 @@ html, body {
 .card-sub { margin: 2px 0 0; font-size: 12px; color: var(--text-muted); }
 
 .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .grid-12 { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; }
 .col-7 { grid-column: span 7; }
@@ -873,8 +871,8 @@ tbody tr:hover { background: color-mix(in srgb, var(--surface-subtle) 50%, trans
 
 .robot-fab {
   position: fixed;
-  right: 22px;
-  bottom: 22px;
+  right: 84px;
+  bottom: 20px;
   z-index: 95;
   display: inline-flex;
   align-items: center;
@@ -1151,7 +1149,7 @@ tbody tr:hover { background: color-mix(in srgb, var(--surface-subtle) 50%, trans
   .col-8, .col-4 { grid-column: span 12; }
 }
 @media (max-width: 1080px) {
-  .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid-4, .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .col-7, .col-5 { grid-column: span 12; }
   .hero-banner { grid-template-columns: 1fr; }
   .cmd-hero-inner { grid-template-columns: 1fr; }
@@ -1166,7 +1164,7 @@ tbody tr:hover { background: color-mix(in srgb, var(--surface-subtle) 50%, trans
   .clock-chip { display: none; }
 }
 @media (max-width: 540px) {
-  .grid-4 { grid-template-columns: 1fr; }
+  .grid-4, .grid-3 { grid-template-columns: 1fr; }
   .check-grid { grid-template-columns: 1fr; }
   .cmd-metric-grid { grid-template-columns: 1fr; }
   .cmd-leaders-grid { grid-template-columns: 1fr; }
@@ -1202,7 +1200,7 @@ tbody tr:hover { background: color-mix(in srgb, var(--surface-subtle) 50%, trans
   <div class="app-shell">
     <!-- Desktop Sidebar -->
     <aside class="sidebar no-print" aria-label="Navigasi Utama">
-      <div class="brand">
+      <div class="brand" onclick="setTab('overview')" style="cursor:pointer;" title="Klik untuk kembali ke Beranda (AI Command Center)">
                 <!-- Ikon SIMONI: Logo Resmi BPOM RI di dalam Perisai -->
         <div class="brand-mark bpom-shield-mark" aria-hidden="true" title="SIMONI · Loka POM di Kabupaten Sambas">
           <svg width="42" height="46" viewBox="0 0 64 70" fill="none">
@@ -1263,6 +1261,8 @@ tbody tr:hover { background: color-mix(in srgb, var(--surface-subtle) 50%, trans
         </div>
 
         <div class="topbar-actions">
+          <button id="btn-home-top" class="btn btn-sm" style="display:none;" onclick="setTab('overview')" title="Kembali ke Beranda AI Command Center">← Beranda</button>
+
           <button id="live-sync-pill" class="sync-pill" onclick="openSyncHubShortcut()" title="Status sinkronisasi real-time · Klik untuk buka Pusat Integrasi">
             <span class="live-dot"></span>
             <span id="live-sync-label">Sistem: Online</span>
@@ -1272,12 +1272,8 @@ tbody tr:hover { background: color-mix(in srgb, var(--surface-subtle) 50%, trans
 
           <select id="period-select" class="select" aria-label="Pilih Periode Pelaporan"></select>
 
-          <div class="segmented" role="group" aria-label="Mode Pengguna">
-            <button id="role-perencana" onclick="setRole('perencana')">Perencana</button>
-            <button id="role-pic" onclick="setRole('pic')">PIC Tim</button>
-          </div>
-
           <button id="theme-toggle" class="btn" onclick="toggleTheme()" title="Ubah Tema Terang/Gelap">Mode Terang</button>
+          <button class="btn" onclick="setTab('settings')" title="Pengaturan, Master PIC (NIP & Fungsi) & Integrasi Sheets" aria-label="Pengaturan & PIC">⚙</button>
           <button class="btn btn-primary" onclick="window.print()">Cetak Rekap</button>
         </div>
       </header>
@@ -1375,7 +1371,57 @@ const OFFICIAL_URLS = {
   caput: 'https://docs.google.com/spreadsheets/d/1s2K5K-_YQpvJRkJvqqaFFy4XraOejSqmXxjh7ee5nO0/edit?gid=390946230#gid=390946230',
   rhpk:  'https://drive.google.com/drive/folders/1oEd7AOZ9w2KwjZkEys88AoWLJmuXOgw9',
   rapk:  'https://docs.google.com/spreadsheets/d/1-67LRM3XcIAMAtvPzE5tUDiXqAR7qgPJ/edit?gid=500132993#gid=500132993',
-  simetris: 'https://simetris.pom.go.id/rhpk/'
+  lkj:   'https://docs.google.com/document/d/1q28pRbs91V8rnc3Bb2cSzkiLNIQLWY_P/edit',
+  eval:  'https://docs.google.com/document/d/1IgDZRw3A8IHhIUpoOAMYqkxyI6KOkB-R/edit'
+};
+
+const RHPK_REKAP_BASE = 'https://docs.google.com/spreadsheets/d/1mKBdqXtt9H2Ds3P5kfZsYeFVTYKAXrNFuwt9lPq0h0M/edit#gid=781135889';
+const RHPK_INDICATOR_LINKS = {
+  nanda: [
+    { label: '1. Sampel Sediaan Farmasi Berisiko', url: 'https://docs.google.com/spreadsheets/d/1jjnum8qv1CD0Gr1jjZocRu8NkEk_p1e8yS94tovn1z0/edit' },
+    { label: '3. Sampel Pangan Olahan Berisiko', url: 'https://docs.google.com/spreadsheets/d/10UnjkhmhEmTRniIPD3Ndr5w82VZbdKYbYAmVaDKJHpo/edit' },
+    { label: '6. Keputusan/Rekomendasi Stakeholder', url: 'https://docs.google.com/spreadsheets/d/1eMVFSf5_cUh292-xyVHvP43_C5hAO0MxpjHgoc-kA8M/edit' },
+    { label: '8. Sarana Produksi Pangan Olahan (IRTP)', url: 'https://docs.google.com/spreadsheets/d/19KkzA32M87u6T6j2DdwUvyz6vKh75QFk3OLsYS1jdMo/edit' },
+    { label: '9.1 Fasilitas Distribusi Sediaan Farmasi (Aktif)', url: 'https://docs.google.com/spreadsheets/d/1YIxV4lVgfwSo3i1Hz3g-sdacbvuxbsqRmx1NEhp33WE/edit' },
+    { label: '9. Fasilitas Distribusi Sediaan Farmasi', url: 'https://docs.google.com/spreadsheets/d/1My9MM9kUeAb7fv-agWT3ESE88BKwaVIrrnqfYQUkHoc/edit' },
+    { label: '10. Sarana Distribusi Pangan Olahan (PIRT)', url: 'https://docs.google.com/spreadsheets/d/1nhwudkiS8X78_DAvRNNONIzKbdhosSZWBXIe4L7vaZI/edit' },
+    { label: '15. Kab/Kota Pangan Aman (Rekap UPT)', url: `${RHPK_REKAP_BASE}&range=AO1` }
+  ],
+  nazmul: [
+    { label: '7. Sarana Produksi Sediaan Farmasi', url: 'https://docs.google.com/spreadsheets/d/1vEBnp3qftuSqu9muxvmjMg-g6AqUygP4g81l2wsHefE/edit' },
+    { label: '14. Pemenuhan Lab Pengujian UPT (Rekap UPT)', url: `${RHPK_REKAP_BASE}&range=I1` },
+    { label: '18. UMKM Sertifikat CP OBA, Kos & IP-CPPOB', url: 'https://docs.google.com/spreadsheets/d/1R_4qZmy0CebW-vb6TZ_l8k2veVG4i_nZHE862oP8C9M/edit' },
+    { label: 'Indeks Manajemen Risiko UPT (Rekap UPT)', url: `${RHPK_REKAP_BASE}&range=AK1` },
+    { label: 'Pemenuhan Dokumen SAKIP UPT (Rekap UPT)', url: `${RHPK_REKAP_BASE}&range=BO1` },
+    { label: 'Tingkat Efisiensi Anggaran UPT (Rekap UPT)', url: `${RHPK_REKAP_BASE}&range=BS1` }
+  ],
+  vera: [
+    { label: '2. Fasyankes Melaporkan KTD/ESO (Rekap UPT)', url: `${RHPK_REKAP_BASE}&range=AU1` },
+    { label: '13. Target Pengendalian AMR (Rekap UPT)', url: `${RHPK_REKAP_BASE}&range=BG1` },
+    { label: 'Tingkat Efektivitas KIE Wilayah UPT (Rekap UPT)', url: `${RHPK_REKAP_BASE}&range=M1` },
+    { label: 'Indeks Pelayanan Publik UPT (Rekap UPT)', url: `${RHPK_REKAP_BASE}&range=U1` },
+    { label: 'Nilai Pembangunan ZI UPT (Rekap UPT)', url: `${RHPK_REKAP_BASE}&range=Y1` },
+    { label: '15. Sekolah Pembudayaan Keamanan Pangan (PJAS)', url: 'https://docs.google.com/spreadsheets/d/1yxYMQukaC33zyG1G_14QbTKMdHNzF55b-wZ6fH2mbEw/edit' },
+    { label: '16. Desa Pangan Aman', url: 'https://docs.google.com/spreadsheets/d/1w8pBdRC8L0h-80CxOvIudiAYmPZ_TXK8pQBEQH8gaZg/edit' },
+    { label: '17. Pasar Pangan Aman Berbasis Komunitas', url: 'https://docs.google.com/spreadsheets/d/1d9LmYWoC8LhSbbNX9ChptmIrIBclNIpfkEDeO8MTKk0/edit' }
+  ],
+  aziz: [
+    { label: '5.1 Sampel PIRT Berisiko (Aktif)', url: 'https://docs.google.com/spreadsheets/d/1vSex6-7TIsdV7NBhQITzKIczTFuGJjVyy8nbWzwYqEc/edit' },
+    { label: '5. Sampel PIRT Berisiko Ditindaklanjuti', url: 'https://docs.google.com/spreadsheets/d/1T4MxrAo2U8hDguq8cbA_XXPB5w0t-8I9TZLJHWBZHfI/edit' },
+    { label: '11. Iklan Sediaan Farmasi & Pangan Olahan', url: 'https://docs.google.com/spreadsheets/d/1ByAc2YFH8tZeuCT6yMoR0fAxTaaJ12lPbXLWe6a5BbI/edit' },
+    { label: '12. Label Produk Tembakau / Rokok Elektronik', url: 'https://docs.google.com/spreadsheets/d/1ya7IkLbjcR2rycl2tT18pu2LIIeuHtdpgh3Z7XGXLpM/edit' }
+  ],
+  edward: [
+    { label: '18. Keberhasilan Penyidikan Kejahatan Obat & Makanan', url: 'https://docs.google.com/spreadsheets/d/1xdZUA0YBXeyaqD-83P8pNNxxH_l129n5jtLKLFzMd8Q/edit' },
+    { label: '19. Laporan Analisis Kejahatan Obat & Makanan (Rekap UPT)', url: `${RHPK_REKAP_BASE}&range=Q1` }
+  ],
+  muharlinawati: [
+    { label: '4. Sampel KLB Keracunan Pangan Diuji Standar (Rekap UPT)', url: `${RHPK_REKAP_BASE}&range=E1` }
+  ],
+  syamsul: [
+    { label: 'Implementasi Rencana Aksi RB UPT (Rekap UPT)', url: `${RHPK_REKAP_BASE}&range=BK1` },
+    { label: 'Nilai AKIP UPT BPOM (Rekap UPT)', url: `${RHPK_REKAP_BASE}&range=AC1` }
+  ]
 };
 
 const ST_REFERENCE = 'ST KP.09.01.14C.03.26.59 (20 Jan 2026)';
@@ -1385,7 +1431,31 @@ function createDefaultLinks() {
     { id: 'link-caput', title: 'Spreadsheet Capaian Output', source: 'Pusat / BBPOM Pontianak / Internal', category: 'caput', iconType: 'sheets', url: OFFICIAL_URLS.caput, grad: 'linear-gradient(135deg,#008E46,#00A651)', accent: '#00A651' },
     { id: 'link-rhpk',  title: 'Folder Kertas Kerja RHPK', source: 'Google Drive · BBPOM & Internal', category: 'rhpk', iconType: 'drive', url: OFFICIAL_URLS.rhpk, grad: 'linear-gradient(135deg,#003B73,#0066B3)', accent: '#004B8D' },
     { id: 'link-rapk',  title: 'Spreadsheet Capaian RAPK / Rekap', source: 'Pusat / BBPOM Pontianak / Internal', category: 'rapk', iconType: 'sheets', url: OFFICIAL_URLS.rapk, grad: 'linear-gradient(135deg,#004B8D,#00A651)', accent: '#007A5E' },
-    { id: 'link-simetris', title: 'Portal Simetris RHPK BPOM', source: 'BPOM RI Pusat · simetris.pom.go.id', category: 'rhpk', iconType: 'web', url: OFFICIAL_URLS.simetris, grad: 'linear-gradient(135deg,#002A54,#004B8D)', accent: '#003B73' }
+    { id: 'link-lkj',   title: 'Dokumen Laporan Kinerja Interim', source: 'Google Docs · Loka POM Kab. Sambas', category: 'lkj_interim', iconType: 'docs', url: OFFICIAL_URLS.lkj, grad: 'linear-gradient(135deg,#00529B,#00A651)', accent: '#0066B3' },
+    { id: 'link-eval',  title: 'Dokumen Laporan Evaluasi Internal', source: 'Google Docs · Loka POM Kab. Sambas', category: 'eval_internal', iconType: 'docs', url: OFFICIAL_URLS.eval, grad: 'linear-gradient(135deg,#008E46,#004B8D)', accent: '#008E46' }
+  ];
+}
+
+
+function createDefaultLkjInterim() {
+  return [
+    { id: 'lkj-1', bab: 'Bab I', judul: 'Pendahuluan & Profil Organisasi (30 Tim Kerja)', pic: 'Wilda Hasanah, S.A.P.', teamId: 'nazmul', target: 'Tgl 10', status: 'terverifikasi', link: OFFICIAL_URLS.lkj, catatan: 'Struktur organisasi & ST KP.09.01.14C.03.26.59 sudah diperbarui.' },
+    { id: 'lkj-2', bab: 'Bab II', judul: 'Perencanaan Kinerja & Perjanjian Kinerja (PK) 2026', pic: 'Nazmul Asri, S.Si.', teamId: 'nazmul', target: 'Tgl 12', status: 'terverifikasi', link: OFFICIAL_URLS.lkj, catatan: 'Target 24 IKU & pagu DIPA selaras.' },
+    { id: 'lkj-3', bab: 'Bab III', judul: 'Akuntabilitas Kinerja (Realisasi 24 IKU, Analisis & Efisiensi)', pic: 'Wilda Hasanah, S.A.P.', teamId: 'nazmul', target: 'Tgl 15', status: 'proses', link: OFFICIAL_URLS.lkj, catatan: 'Menunggu finalisasi analisis capaian RAPK & Caput bulan berjalan.' },
+    { id: 'lkj-4', bab: 'Bab IV', judul: 'Penutup & Rencana Tindak Lanjut (RTL) Triwulan Berikutnya', pic: 'Muhammad Syamsul Rizal, A.Md.', teamId: 'syamsul', target: 'Tgl 18', status: 'proses', link: OFFICIAL_URLS.lkj, catatan: 'Penyusunan matrik strategi percepatan IKU.' },
+    { id: 'lkj-5', bab: 'Lampiran', judul: 'Lampiran Data Dukung (Rekap Caput, RHPK, RAPK & Dokumentasi)', pic: 'Nanda Siska Yasinta, S.T', teamId: 'nanda', target: 'Tgl 20', status: 'menunggu', link: OFFICIAL_URLS.lkj, catatan: 'Kompilasi bukti dukung dari seluruh Ketua Tim Kerja.' },
+    { id: 'lkj-6', bab: 'Pengesahan', judul: 'Reviu Tim SAKIP & Pengesahan Kepala Loka POM Sambas', pic: 'Agus Wahyudi, S.Si, Apt', teamId: 'nazmul', target: 'Tgl 25', status: 'belum', link: OFFICIAL_URLS.lkj, catatan: 'Finalisasi naskah & tanda tangan elektronik (BSrE).' }
+  ];
+}
+
+function createDefaultEvalInternal() {
+  return [
+    { id: 'ev-1', kode: 'EV-01', area: 'Evaluasi Perencanaan Kinerja (Renstra, RKT & PK 2026)', pic: 'Nazmul Asri, S.Si.', teamId: 'nazmul', bobot: 30, skor: 24.0, status: 'terverifikasi', link: OFFICIAL_URLS.eval, temuan: 'Cascading IKU ke 30 Tim Kerja sudah lengkap sesuai ST 2026.' },
+    { id: 'ev-2', kode: 'EV-02', area: 'Evaluasi Pengukuran Kinerja (Caput SAKTI & Capaian RAPK)', pic: 'Wilda Hasanah, S.A.P.', teamId: 'nazmul', bobot: 30, skor: 24.5, status: 'terverifikasi', link: OFFICIAL_URLS.eval, temuan: 'Pemantauan berkala awal bulan berjalan konsisten melalui SIMONI.' },
+    { id: 'ev-3', kode: 'EV-03', area: 'Evaluasi Pelaporan Kinerja (LKj Interim & Kertas Kerja RHPK)', pic: 'Muhammad Syamsul Rizal, A.Md.', teamId: 'syamsul', bobot: 15, skor: 11.5, status: 'proses', link: OFFICIAL_URLS.eval, temuan: 'Perlu melengkapi narasi analisis kendala pada 2 RO dengan gap PCRO.' },
+    { id: 'ev-4', kode: 'EV-04', area: 'Evaluasi Akuntabilitas & Maturitas Manajemen Risiko (MR)', pic: 'Nazmul Asri, S.Si.', teamId: 'nazmul', bobot: 10, skor: 7.8, status: 'menunggu', link: OFFICIAL_URLS.eval, temuan: 'Pemantauan mitigasi risiko triwulanan sedang diverifikasi.' },
+    { id: 'ev-5', kode: 'EV-05', area: 'Audit Silang, SPIP & Efektivitas Tindak Lanjut CAPA', pic: 'Nanda Siska Yasinta, S.T', teamId: 'nanda', bobot: 10, skor: 7.5, status: 'proses', link: OFFICIAL_URLS.eval, temuan: 'Verifikasi bukti penutupan CAPA hasil pengawasan internal.' },
+    { id: 'ev-6', kode: 'EV-06', area: 'Evaluasi LKE Zona Integritas (WBK/WBBM) & Laporan Final', pic: 'apt. Vera Yuniar, S.Farm.', teamId: 'vera', bobot: 5, skor: 4.2, status: 'belum', link: OFFICIAL_URLS.eval, temuan: 'Kompilasi laporan hasil evaluasi internal untuk Kepala Loka.' }
   ];
 }
 
@@ -1397,6 +1467,15 @@ function linkBrandIcon(iconType, size = 24) {
       <rect x="6.5" y="10.5" width="11" height="7.5" rx="1" stroke="#ffffff" stroke-width="1.5"/>
       <line x1="6.5" y1="14.2" x2="17.5" y2="14.2" stroke="#ffffff" stroke-width="1.4"/>
       <line x1="11.2" y1="10.5" x2="11.2" y2="18" stroke="#ffffff" stroke-width="1.4"/>
+    </svg>`;
+  }
+  if (iconType === 'docs') {
+    return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <rect x="3" y="2" width="18" height="20" rx="3" fill="#4285F4"/>
+      <path d="M15 2l6 6h-4a2 2 0 0 1-2-2V2z" fill="#A1C2FA"/>
+      <line x1="7" y1="11" x2="17" y2="11" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round"/>
+      <line x1="7" y1="14.5" x2="17" y2="14.5" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round"/>
+      <line x1="7" y1="18" x2="13.5" y2="18" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round"/>
     </svg>`;
   }
   if (iconType === 'drive') {
@@ -1414,108 +1493,149 @@ function linkBrandIcon(iconType, size = 24) {
   </svg>`;
 }
 
+const RAPK_MONTH_SHORT = ['B01','B02','B03','B04','B05','B06','B07','B08','B09','B10','B11','B12'];
+const RAPK_MONTH_NAMES = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+const PK_REFERENCE = 'Revisi PK 2026 (TTE 04 Agu 2026)';
+const RAPK_2026_TARGETS = {
+  'IKU-01': { tahun: 96,    bulanan: [null, 96, 96, 96, 96, 96, 96, 96, 96, 96, 96, 96] },
+  'IKU-02': { tahun: 27,    bulanan: [null, null, null, null, null, null, null, null, null, null, null, 27] },
+  'IKU-03': { tahun: 99.72, bulanan: [null, 99.72, 99.72, 99.72, 99.72, 99.72, 99.72, 99.72, 99.72, 99.72, 99.72, 99.72] },
+  'IKU-04': { tahun: 100,   bulanan: [null, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100] },
+  'IKU-05': { tahun: 93.33, bulanan: [null, 93.33, 93.33, 93.33, 93.33, 93.33, 93.33, 93.33, 93.33, 93.33, 93.33, 93.33] },
+  'IKU-06': { tahun: 76.8,  bulanan: [76.8, 76.8, 76.8, 76.8, 76.8, 76.8, 76.8, 76.8, 76.8, 76.8, 76.8, 76.8] },
+  'IKU-07': { tahun: 75,    bulanan: [75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75] },
+  'IKU-08': { tahun: 88,    bulanan: [88, 88, 88, 88, 88, 88, 88, 88, 88, 88, 88, 88] },
+  'IKU-09': { tahun: 99.54, bulanan: [99.54, 99.54, 99.54, 99.54, 99.54, 99.54, 99.54, 99.54, 99.54, 99.54, 99.54, 99.54] },
+  'IKU-10': { tahun: 100,   bulanan: [100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100] },
+  'IKU-11': { tahun: 100,   bulanan: [100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100] },
+  'IKU-12': { tahun: 94,    bulanan: [94, 94, 94, 94, 94, 94, 94, 94, 94, 94, 94, 94] },
+  'IKU-13': { tahun: 100,   bulanan: [null, null, null, null, null, null, null, null, null, null, null, 100] },
+  'IKU-14': { tahun: 16.2,  bulanan: [null, null, 12.83, 12.83, 12.83, 12.95, 12.95, 15.5, 15.5, 15.5, 15.5, 16.2] },
+  'IKU-15': { tahun: 50,    bulanan: [null, null, null, null, null, null, null, null, null, null, null, 50] },
+  'IKU-16': { tahun: 88.9,  bulanan: [null, null, 88.9, 88.9, 88.9, 88.9, 88.9, 88.9, 88.9, 88.9, 88.9, 88.9] },
+  'IKU-17': { tahun: 15,    bulanan: [5, 10, 15, 45, 50, 60, 70, 80, 85, 95, 95, 15] },
+  'IKU-18': { tahun: 85,    bulanan: [null, null, null, 15, 15, 55, 55, 55, 85, 85, 85, 85] },
+  'IKU-19': { tahun: 95.83, bulanan: [50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 95.83] },
+  'IKU-20': { tahun: 4.21,  bulanan: [null, null, null, null, null, null, null, null, null, null, null, 4.21] },
+  'IKU-21': { tahun: 2,     bulanan: [null, null, null, null, null, null, null, null, null, null, null, 2] },
+  'IKU-22': { tahun: 100,   bulanan: [8, 16, 25, 33, 41, 50, 58, 66, 75, 83, 91, 100] },
+  'IKU-23': { tahun: 100,   bulanan: [5, 10, 15, 30, 35, 50, 55, 60, 75, 80, 85, 100] },
+  'IKU-24': { tahun: 100,   bulanan: [8, 17, 25, 33, 41, 50, 58, 66, 75, 83, 91, 100] }
+};
+
+function getPeriodMonthIdx() {
+  const idx = PERIODS.indexOf(state?.currentPeriod || 'Desember 2026');
+  return idx >= 0 ? idx : 11;
+}
+function getRapkTargetTahun(x) {
+  if (x && x.targetTahun !== undefined && x.targetTahun !== null) return x.targetTahun;
+  if (x && RAPK_2026_TARGETS[x.id]) return RAPK_2026_TARGETS[x.id].tahun;
+  return x?.targetPeriode ?? 0;
+}
+function getRapkTargetBulan(x, mIdx = getPeriodMonthIdx()) {
+  if (x && Array.isArray(x.targetBulanan) && x.targetBulanan.length === 12) return x.targetBulanan[mIdx];
+  if (x && RAPK_2026_TARGETS[x.id]) return RAPK_2026_TARGETS[x.id].bulanan[mIdx];
+  return x?.targetPeriode ?? null;
+}
+function fmtRapkVal(v, satuan = '') {
+  if (v === null || v === undefined || v === '') return '—';
+  const n = Number(v);
+  if (Number.isNaN(n)) return '—';
+  const s = Number.isInteger(n) ? String(n) : String(Number(n.toFixed(2)));
+  return satuan ? `${s} ${satuan}` : s;
+}
+
 function createOfficialIkuList() {
   const defs = [
-    ['IKU 01', 'nanda', 'Persentase Sampel Sediaan Farmasi Berisiko yang Ditindak Lanjuti Sesuai Ketentuan', '%', 90, 92.4, 'terverifikasi',
+    ['IKU 01', 'nanda', 'Persentase sampel sediaan farmasi berisiko yang ditindaklanjuti sesuai ketentuan', '%', 96, 100, 'terverifikasi',
       ['Nazmul Asri, S.Si.','Abdul Aziz, S.P','apt. Ayyun Kana Fatir Akhmad, S.Farm.','apt. Monarita Puspita Dewi, S.Farm.','apt. Zahra Adenia, S.Farm.','Milda Kurnia Agung, S.Si.'],
       '1. Perencanaan sampling sediaan farmasi berbasis risiko; 2. Pemeriksaan sampel sediaan farmasi berisiko sesuai standar; 3. Monitoring surat tindak lanjut pusat.'],
-    ['IKU 02', 'vera', 'Persentase Fasilitas Pelayanan Kesehatan yang Telah Melaporkan KTD atau ESO', '%', 85, 88.0, 'terverifikasi',
+    ['IKU 02', 'vera', 'Persentase fasilitas pelayanan kesehatan yang telah melaporkan KTD/ESO', '%', 27, 27, 'terverifikasi',
       ['Muharlinawati, S.TP','apt. Zahra Adenia, S.Farm.','Ratih Ratnasari, S.Si.','Dimas Ragil Setiawan, S.Farm.','Christine Ruth Nobelia Tobing, S.Farm.'],
       '1. Pelaksanaan KIE KTD atau ESO; 2. Monitoring dan evaluasi pelaporan KTD atau ESO oleh sarana pelayanan kesehatan.'],
-    ['IKU 03', 'nanda', 'Persentase Sampel Pangan Olahan Berisiko yang Ditindak Lanjuti Sesuai Ketentuan', '%', 90, 91.5, 'terverifikasi',
+    ['IKU 03', 'nanda', 'Persentase sampel pangan olahan berisiko yang ditindaklanjuti sesuai ketentuan', '%', 99.72, 99.31, 'terverifikasi',
       ['Nazmul Asri, S.Si.','Abdul Aziz, S.P','apt. Ayyun Kana Fatir Akhmad, S.Farm.','apt. Monarita Puspita Dewi, S.Farm.','apt. Zahra Adenia, S.Farm.','Milda Kurnia Agung, S.Si.'],
       '1. Perencanaan sampling pangan olahan berbasis risiko; 2. Pemeriksaan sampel pangan olahan berisiko sesuai standar; 3. Monitoring surat tindak lanjut pusat.'],
-    ['IKU 04', 'muharlinawati', 'Persentase Sampel KLB Keracunan Pangan yang Diuji Sesuai Standar', '%', 100, 100, 'terverifikasi',
+    ['IKU 04', 'muharlinawati', 'Persentase sampel KLB keracunan pangan yang diuji sesuai standar', '%', 100, 100, 'terverifikasi',
       ['Abdul Aziz, S.P','Milda Kurnia Agung, S.Si.','Christine Ruth Nobelia Tobing, S.Farm.'],
       'Mengoordinasikan pemeriksaan sampel dugaan KLB keracunan pangan sesuai standar.'],
-    ['IKU 05', 'aziz', 'Persentase Sampel PIRT Berisiko yang Ditindak Lanjuti Sesuai Ketentuan', '%', 88, 86.5, 'menunggu',
+    ['IKU 05', 'aziz', 'Persentase sampel PIRT berisiko yang ditindaklanjuti sesuai ketentuan', '%', 93.33, 100, 'menunggu',
       ['apt. Monarita Puspita Dewi, S.Farm.','apt. Zahra Adenia, S.Farm.'],
       '1. Perencanaan sampling PIRT berbasis risiko; 2. Pemeriksaan sampel PIRT berisiko sesuai standar; 3. Monitoring surat tindak lanjut pusat.'],
-    ['IKU 06', 'nanda', 'Persentase Keputusan / Rekomendasi Hasil Pengawasan Sediaan Farmasi dan Pangan Olahan Yang Ditindak Lanjuti Oleh Stakeholder', '%', 85, 87.2, 'terverifikasi',
+    ['IKU 06', 'nanda', 'Persentase keputusan/rekomendasi hasil pengawasan sediaan farmasi dan pangan olahan yang ditindaklanjuti oleh stakeholder', '%', 76.8, 57.98, 'terverifikasi',
       ['apt. Ayyun Kana Fatir Akhmad, S.Farm.','apt. Zahra Adenia, S.Farm.'],
       '1. Monev keputusan rekomendasi hasil inspeksi ditindaklanjuti lintas sektor; 2. Monev tindak lanjut pelaku usaha.'],
-    ['IKU 07', 'nazmul', 'Persentase Sarana Produksi Sediaan Farmasi yang Diperiksa dan Ditindak Lanjuti Sesuai Ketentuan', '%', 90, 93.0, 'terverifikasi',
+    ['IKU 07', 'nazmul', 'Persentase sarana produksi Sediaan Farmasi yang diperiksa dan ditindaklanjuti sesuai ketentuan', '%', 75, 75, 'terverifikasi',
       ['Nanda Siska Yasinta, S.T','Abdul Aziz, S.P','apt. Ayyun Kana Fatir Akhmad, S.Farm.','apt. Monarita Puspita Dewi, S.Farm.','apt. Zahra Adenia, S.Farm.','Milda Kurnia Agung, S.Si.'],
       'Mengoordinasikan pemeriksaan dan pelaporan tindak lanjut hasil pemeriksaan sarana produksi sediaan farmasi sesuai ketentuan.'],
-    ['IKU 08', 'nanda', 'Persentase Sarana Produksi Pangan Olahan yang Diperiksa dan Ditindak Lanjuti Sesuai Ketentuan', '%', 88, 90.4, 'terverifikasi',
+    ['IKU 08', 'nanda', 'Persentase sarana produksi Pangan Olahan yang diperiksa dan ditindaklanjuti sesuai ketentuan', '%', 88, 88.89, 'terverifikasi',
       ['Nazmul Asri, S.Si.','Abdul Aziz, S.P','apt. Ayyun Kana Fatir Akhmad, S.Farm.','apt. Monarita Puspita Dewi, S.Farm.','apt. Zahra Adenia, S.Farm.','Milda Kurnia Agung, S.Si.'],
       'Mengoordinasikan pemeriksaan dan pelaporan tindak lanjut hasil pemeriksaan sarana produksi pangan olahan sesuai ketentuan.'],
-    ['IKU 09', 'nanda', 'Persentase Fasilitas Distribusi Sediaan Farmasi yang Diperiksa dan Ditindak Lanjuti Sesuai Ketentuan', '%', 89, 94.2, 'terverifikasi',
+    ['IKU 09', 'nanda', 'Persentase fasilitas distribusi Sediaan Farmasi yang diperiksa dan ditindaklanjuti sesuai ketentuan', '%', 99.54, 99.7, 'terverifikasi',
       ['Nazmul Asri, S.Si.','Abdul Aziz, S.P','apt. Ayyun Kana Fatir Akhmad, S.Farm.','apt. Monarita Puspita Dewi, S.Farm.','apt. Zahra Adenia, S.Farm.','Milda Kurnia Agung, S.Si.'],
       'Mengoordinasikan pemeriksaan dan pelaporan tindak lanjut hasil pemeriksaan sarana distribusi sediaan farmasi sesuai ketentuan.'],
-    ['IKU 10', 'nanda', 'Persentase Sarana Distribusi Pangan Olahan yang Diperiksa dan Ditindak Lanjuti Sesuai Ketentuan', '%', 85, 88.6, 'menunggu',
+    ['IKU 10', 'nanda', 'Persentase sarana distribusi Pangan Olahan yang diperiksa dan ditindaklanjuti sesuai ketentuan', '%', 100, 100, 'menunggu',
       ['Nazmul Asri, S.Si.','Abdul Aziz, S.P','apt. Ayyun Kana Fatir Akhmad, S.Farm.','apt. Monarita Puspita Dewi, S.Farm.','apt. Zahra Adenia, S.Farm.','Milda Kurnia Agung, S.Si.'],
       'Mengoordinasikan pemeriksaan dan pelaporan tindak lanjut hasil pemeriksaan sarana distribusi dan ritel pangan olahan sesuai ketentuan.'],
-    ['IKU 11', 'aziz', 'Persentase Iklan Sediaan Farmasi dan Pangan Olahan yang Diawasi Sesuai Ketentuan', '%', 90, 93.5, 'terverifikasi',
+    ['IKU 11', 'aziz', 'Persentase iklan sediaan farmasi dan pangan olahan yang diawasi sesuai ketentuan', '%', 100, 100, 'terverifikasi',
       ['apt. Ayyun Kana Fatir Akhmad, S.Farm.','apt. Monarita Puspita Dewi, S.Farm.','apt. Zahra Adenia, S.Farm.','Milda Kurnia Agung, S.Si.','Ratih Ratnasari, S.Si.','Dimas Ragil Setiawan, S.Farm.','Christine Ruth Nobelia Tobing, S.Farm.'],
       'Mengoordinasikan pengawasan iklan sediaan farmasi dan pangan olahan sesuai ketentuan.'],
-    ['IKU 12', 'aziz', 'Persentase Label Produk Tembakau dan/atau Rokok Elektronik yang Diawasi Sesuai Standar', '%', 90, 89.0, 'proses',
+    ['IKU 12', 'aziz', 'Persentase label produk tembakau dan/atau rokok elektronik yang diawasi sesuai Standar', '%', 94, 100, 'proses',
       ['apt. Ayyun Kana Fatir Akhmad, S.Farm.','apt. Monarita Puspita Dewi, S.Farm.','apt. Zahra Adenia, S.Farm.','Milda Kurnia Agung, S.Si.'],
       'Mengoordinasikan pengawasan label produk tembakau dan/atau rokok elektronik sesuai standar.'],
-    ['IKU 13', 'vera', 'Persentase Pemenuhan Target Pengendalian AMR di Wilayah Kerja UPT', '%', 90, 91.2, 'terverifikasi',
+    ['IKU 13', 'vera', 'Persentase pemenuhan target pengendalian AMR di wilayah UPT', '%', 100, 100, 'terverifikasi',
       ['Nanda Siska Yasinta, S.T','Muharlinawati, S.TP','apt. Ayyun Kana Fatir Akhmad, S.Farm.','Ratih Ratnasari, S.Si.','Dimas Ragil Setiawan, S.Farm.'],
       '1. Pengisian tools pengawasan AMR pada apotek; 2. Bimtek pengendalian AMR; 3. Advokasi lintas sektor; 4. Evaluasi bahan publikasi AMR.'],
-    ['IKU 14', 'nazmul', 'Nilai Pemenuhan Lab Pengujian Sediaan Farmasi dan Pangan Olahan UPT Sesuai Standar Kemampuan Laboratorium', 'Nilai', 80, 82.5, 'menunggu',
+    ['IKU 14', 'nazmul', 'Nilai pemenuhan Lab Pengujian Sediaan Farmasi dan Pangan olahan UPT sesuai Standar Kemampuan Laboratorium', 'Nilai', 16.2, 16.31, 'menunggu',
       ['Milda Kurnia Agung, S.Si.','Christine Ruth Nobelia Tobing, S.Farm.'],
       '1. Pemenuhan standar ruang lingkup (SRL); 2. Standar peralatan; 3. Standar kompetensi; 4. Standar metode analisis terverifikasi.'],
-    ['IKU 15', 'nanda', 'Persentase Kabupaten/Kota yang Didampingi dalam Pencapaian Kabupaten/Kota Pangan Aman', '%', 100, 100, 'terverifikasi',
+    ['IKU 15', 'nanda', 'Persentase Kabupaten/Kota yang didampingi dalam pencapaian Kabupaten/Kota Pangan Aman', '%', 50, 50, 'terverifikasi',
       ['Abdul Aziz, S.P','apt. Ayyun Kana Fatir Akhmad, S.Farm.'],
       '1. Advokasi kepada Kab/Kota terkait keamanan pangan daerah; 2. Monev pengisian tools penilaian mandiri TKPPOM oleh Kab/Kota.'],
-    ['IKU 16', 'vera', 'Tingkat Efektivitas KIE Sediaan Farmasi dan Pangan Olahan di Wilayah UPT', 'Indeks', 89.5, 93.8, 'terverifikasi',
+    ['IKU 16', 'vera', 'Tingkat efektivitas KIE Sediaan Farmasi dan Pangan Olahan di wilayah kerja UPT', 'Nilai', 88.9, 89.02, 'terverifikasi',
       ['Muharlinawati, S.TP','apt. Zahra Adenia, S.Farm.','Ratih Ratnasari, S.Si.','Dimas Ragil Setiawan, S.Farm.','Christine Ruth Nobelia Tobing, S.Farm.'],
       '1. Pelaksanaan KIE melalui media; 2. Pelaksanaan KIE langsung ke masyarakat.'],
-    ['IKU 17', 'nazmul', 'Persentase UMKM yang Didampingi dan Memperoleh Rekomendasi Sertifikat Cara Pembuatan OBA, KOS yang Baik dan/atau IP CPPOB Pangan Olahan', '%', 85, 88.0, 'terverifikasi',
+    ['IKU 17', 'nazmul', 'Persentase UMKM yang didampingi dan memperoleh rekomendasi sertifikat cara pembuatan OBA, Kos yang baik dan/atau IP CPPOB pangan olahan', '%', 15, 15, 'terverifikasi',
       ['Nanda Siska Yasinta, S.T','Abdul Aziz, S.P','Milda Kurnia Agung, S.Si.'],
       'Mengoordinasikan seluruh tahapan pendampingan UMKM hingga memperoleh rekomendasi sertifikat CPOTB/CPKB/IP CPPOB.'],
-    ['IKU 18', 'edward', 'Persentase Keberhasilan Penyidikan Kejahatan Sediaan Farmasi dan Pangan Olahan di UPT', '%', 90, 75.0, 'revisi',
+    ['IKU 18', 'edward', 'Persentase Keberhasilan Penyidikan Kejahatan Sediaan Farmasi dan Pangan Olahan di UPT', '%', 85, 85, 'revisi',
       ['Nazmul Asri, S.Si.','Nanda Siska Yasinta, S.T','Abdul Aziz, S.P','Jaka, S.P','Muharlinawati, S.TP'],
       '1. Evaluasi hasil kegiatan/operasi intelijen; 2. Pelaksanaan seluruh tahapan penyidikan kejahatan sediaan farmasi dan pangan olahan.'],
-    ['IKU 19', 'edward', 'Persentase Laporan Analisis Kejahatan Sediaan Farmasi dan Pangan Olahan yang Diselesaikan Sesuai Standar', '%', 90, 92.0, 'menunggu',
+    ['IKU 19', 'edward', 'Persentase Laporan Analisis Kejahatan Sediaan Farmasi dan Pangan Olahan yang diselesaikan sesuai standar', '%', 95.83, 50, 'menunggu',
       ['Jaka, S.P'],
       '1. Penyelesaian laporan analisis kerawanan kejahatan; 2. Tindak lanjut cegah tangkal; 3. Laporan analisis penelusuran siber.'],
-    ['IKU 20', 'vera', 'Indeks Pelayanan Publik UPT', 'Indeks', 4.7, 4.92, 'terverifikasi',
+    ['IKU 20', 'vera', 'Indeks Pelayanan Publik UPT', 'Nilai', 4.21, 4.21, 'terverifikasi',
       ['Muharlinawati, S.TP','Milda Kurnia Agung, S.Si.','Ratih Ratnasari, S.Si.','Dimas Ragil Setiawan, S.Farm.','Christine Ruth Nobelia Tobing, S.Farm.'],
       '1. Penyelesaian rencana aksi peningkatan nilai IPP; 2. Pemeriksaan sarana produksi/distribusi untuk sertifikasi/registrasi.'],
-    ['IKU 21', 'nazmul', 'Indeks Manajemen Risiko UPT BPOM', 'Indeks', 3.5, 3.65, 'terverifikasi',
+    ['IKU 21', 'nazmul', 'Indeks Manajemen Risiko UPT BPOM', 'Nilai', 2, 2, 'terverifikasi',
       ['Nanda Siska Yasinta, S.T','Jaka, S.P','apt. Ayyun Kana Fatir Akhmad, S.Farm.','apt. Monarita Puspita Dewi, S.Farm.','Dimas Ragil Setiawan, S.Farm.','Nada Atsiila Novianti, A.Md.A.K'],
       '1. Rencana aksi peningkatan maturitas risiko; 2. Identifikasi risiko lingkup tim kerja; 3. Pemantauan risiko berkala.'],
-    ['IKU 22', 'nazmul', 'Persentase Pemenuhan Dokumen SAKIP UPT Sesuai Standar', '%', 100, 95.0, 'proses',
+    ['IKU 22', 'syamsul', 'Persentase implementasi rencana aksi Reformasi Birokrasi di lingkup UPT', '%', 100, 91, 'proses',
+      ['Abdul Aziz, S.P','Wilda Hasanah, S.A.P.','Nada Atsiila Novianti, A.Md.A.K'],
+      '1. Implementasi rencana aksi Reformasi Birokrasi di lingkup UPT; 2. Penguatan akuntabilitas, manajemen kinerja & SDM.'],
+    ['IKU 23', 'nazmul', 'Persentase pemenuhan dokumen SAKIP UPT sesuai standar', '%', 100, 90.91, 'proses',
       ['Abdul Aziz, S.P','Jaka, S.P','Muharlinawati, S.TP','Wilda Hasanah, S.A.P.','Milda Kurnia Agung, S.Si.'],
       'Mengoordinasikan penyelesaian pemenuhan dokumen SAKIP UPT sesuai standar.'],
-    ['IKU 23', 'nazmul', 'Tingkat Efisiensi Penggunaan Anggaran UPT', '%', 95, 96.4, 'terverifikasi',
+    ['IKU 24', 'nazmul', 'Tingkat Efisiensi Penggunaan Anggaran UPT', 'Nilai', 100, 100, 'terverifikasi',
       ['Muhammad Syamsul Rizal, A.Md.','Nada Atsiila Novianti, A.Md.A.K'],
-      'Mengoordinasikan pelaksanaan rencana aksi dalam rangka pemenuhan tingkat efisiensi penggunaan anggaran.'],
-    ['IKU 24', 'nazmul', 'Nilai Pengelolaan Kearsipan', 'Nilai', 85, 0, 'belum',
-      ['Edward Parulian Samosir, SH','Abdul Aziz, S.P','Jaka, S.P','Muhammad Syamsul Rizal, A.Md.','apt. Ayyun Kana Fatir Akhmad, S.Farm.','apt. Zahra Adenia, S.Farm.','Wilda Hasanah, S.A.P.','Ratih Ratnasari, S.Si.','Milda Kurnia Agung, S.Si.','Dimas Ragil Setiawan, S.Farm.','Christine Ruth Nobelia Tobing, S.Farm.','Winalia Batuara, A.Md.A.B','Nada Atsiila Novianti, A.Md.A.K'],
-      'Mengoordinasikan pengelolaan arsip pada unit kearsipan sesuai pedoman.'],
-    ['IKU 25', 'aziz', 'Persentase Keterlibatan UPT Dalam Program Sediaan Farmasi dan Pangan Olahan di Provinsi/Kabupaten/Kota', '%', 100, 92.0, 'menunggu',
-      ['apt. Ayyun Kana Fatir Akhmad, S.Farm.','apt. Monarita Puspita Dewi, S.Farm.'],
-      '1. Verifikasi usulan DAK non fisik BOK POM; 2. Monev BOK POM; 3. Implementasi rencana aksi TKPPOM; 4. Implementasi rencana aksi TPPS.'],
-    ['IKU 26', 'vera', 'Indeks Kepuasan Masyarakat (IKM)', 'Nilai', 90, 94.5, 'terverifikasi',
-      ['Nazmul Asri, S.Si.','Nanda Siska Yasinta, S.T','Abdul Aziz, S.P','Muharlinawati, S.TP','Ratih Ratnasari, S.Si.','Dimas Ragil Setiawan, S.Farm.','Christine Ruth Nobelia Tobing, S.Farm.'],
-      '1. Layanan informasi pengaduan sesuai standar; 2. Layanan sertifikasi sesuai standar.'],
-    ['TIM 27', 'syamsul', 'Penguatan Akuntabilitas, Manajemen Kinerja dan SDM', '%', 100, 88.0, 'proses',
-      ['Abdul Aziz, S.P','Wilda Hasanah, S.A.P.','Nada Atsiila Novianti, A.Md.A.K'],
-      '1. Keterlibatan pimpinan kinerja berbasis risiko; 2. Akuntabilitas kinerja & pemantauan capaian; 3. Perencanaan kebutuhan pegawai; 4. Pengembangan kompetensi SDM.'],
-    ['TIM 28', 'vera', 'Manajemen Perubahan dan Peningkatan Kualitas Pelayanan Publik (ZI WBK/WBBM)', '%', 100, 92.5, 'terverifikasi',
-      ['Jaka, S.P','apt. Zahra Adenia, S.Farm.','Ratih Ratnasari, S.Si.','Dimas Ragil Setiawan, S.Farm.'],
-      'Pembangunan ZI menuju WBK/WBBM, budaya kerja ASN BerAKHLAK, Agent of Change (AOC), Standar Pelayanan, inovasi & teknologi pelayanan publik.'],
-    ['TIM 29', 'nazmul', 'Penataan Tata Laksana (SOP, SPBE & Keterbukaan Informasi Publik)', '%', 100, 90.0, 'menunggu',
-      ['Edward Parulian Samosir, SH','Milda Kurnia Agung, S.Si.','Winalia Batuara, A.Md.A.B'],
-      '1. Penetapan & monev SOP kegiatan utama; 2. Penyelenggaraan SPBE; 3. Penyelenggaraan & monev Keterbukaan Informasi Publik (KIP).'],
-    ['TIM 30', 'nanda', 'Pengawasan dan Auditor Internal (SPIP, PIPK, WBS, LKE ZI & CAPA)', '%', 100, 94.0, 'terverifikasi',
-      ['Muharlinawati, S.TP','apt. Ayyun Kana Fatir Akhmad, S.Farm.','apt. Monarita Puspita Dewi, S.Farm.','Christine Ruth Nobelia Tobing, S.Farm.'],
-      'Pengendalian gratifikasi, SPIP & PIPK, WBS, benturan kepentingan, verifikasi LKE ZI, reviu manajemen risiko, CAPA & Auditor Internal audit silang.']
+      'Mengoordinasikan pelaksanaan rencana aksi dalam rangka pemenuhan tingkat efisiensi penggunaan anggaran.']
   ];
-  return defs.map((d, idx) => ({
-    id: `IKU-${String(idx + 1).padStart(2, '0')}`, kode: d[0], teamId: d[1], nama: d[2], satuan: d[3],
-    targetPeriode: d[4], realisasi: d[5], status: d[6], anggota: d[7], tugas: d[8],
-    updatedAt: d[6] === 'belum' ? '-' : (d[6] === 'terverifikasi' ? '03 Des 2026 11:30' : '05 Des 2026 14:20'),
-    buktiUrl: OFFICIAL_URLS.rapk,
-    kendala: d[6] === 'revisi' ? 'Dua berkas intelijen masih menunggu hasil uji konfirmasi laboratorium rujukan.' : (d[6] === 'belum' ? '' : 'Pelaksanaan berjalan sesuai jadwal rencana aksi.'),
-    rtl: d[6] === 'revisi' ? 'Percepatan koordinasi lab rujukan & penjadwalan gelar perkara internal minggu ke-2.' : (d[6] === 'belum' ? '' : 'Lanjutkan pemantauan berkala dan pemutakhiran bukti dukung.'),
-    catatanReviewer: d[6] === 'revisi' ? 'Capaian <85%, mohon pertajam analisis deviasi & jadwal penyelesaian berkas.' : (d[6] === 'belum' ? 'Mohon segera melengkapi realisasi dan bukti dukung bulan berjalan.' : '')
-  }));
+  return defs.map((d, idx) => {
+    const id = `IKU-${String(idx + 1).padStart(2, '0')}`;
+    const ref = RAPK_2026_TARGETS[id];
+    const targetTahun = ref ? ref.tahun : d[4];
+    const targetBulanan = ref ? [...ref.bulanan] : Array(12).fill(d[4]);
+    return {
+      id, kode: d[0], teamId: d[1], nama: d[2], satuan: d[3],
+      targetTahun, targetBulanan,
+      targetPeriode: targetBulanan[11] ?? targetTahun, realisasi: d[5], status: d[6], anggota: d[7], tugas: d[8],
+      updatedAt: d[6] === 'belum' ? '-' : (d[6] === 'terverifikasi' ? '03 Des 2026 11:30' : '05 Des 2026 14:20'),
+      buktiUrl: OFFICIAL_URLS.rapk,
+      kendala: d[6] === 'revisi' ? 'Dua berkas intelijen masih menunggu hasil uji konfirmasi laboratorium rujukan.' : (d[6] === 'belum' ? '' : 'Pelaksanaan berjalan sesuai jadwal rencana aksi.'),
+      rtl: '',
+      catatanReviewer: d[6] === 'revisi' ? 'Mohon pertajam analisis deviasi & jadwal penyelesaian berkas.' : (d[6] === 'belum' ? 'Mohon segera melengkapi realisasi dan bukti dukung bulan berjalan.' : '')
+    };
+  });
 }
 
 function createDefaultData() {
@@ -1525,6 +1645,10 @@ function createDefaultData() {
     activeTab: 'overview',
     syncWebhookUrl: '',
     portalLinks: createDefaultLinks(),
+    lkjInterim: createDefaultLkjInterim(),
+    lkjQuarter: 'Triwulan IV 2026',
+    evalInternal: createDefaultEvalInternal(),
+    evalCycle: 'Evaluasi Semester II 2026',
     deadlines: { rhpk: 4, caput: 6, rapk: 8 },
     teams: [
       { id: 'nanda',         name: 'Ketua: Nanda Siska Yasinta',    pic: 'Nanda Siska Yasinta, S.T',      jabatan: 'PFM Ahli Pertama',              nip: '', fungsi: 'Pemeriksaan',                     phone: '' },
@@ -1588,12 +1712,18 @@ function ensureStateShape(obj) {
   if (!obj.portalLinks || !obj.portalLinks.length) {
     obj.portalLinks = createDefaultLinks();
   } else {
-    const defMap = Object.fromEntries(createDefaultLinks().map(l => [l.id, l]));
+    const defaults = createDefaultLinks();
+    const defMap = Object.fromEntries(defaults.map(l => [l.id, l]));
     obj.portalLinks.forEach(l => {
       if (defMap[l.id]) {
         l.grad = defMap[l.id].grad;
         l.accent = defMap[l.id].accent;
       }
+    });
+    obj.portalLinks = obj.portalLinks.filter(l => l.id !== 'link-simetris');
+    const existingIds = new Set(obj.portalLinks.map(l => l.id));
+    ['link-lkj', 'link-eval'].forEach(reqId => {
+      if (!existingIds.has(reqId) && defMap[reqId]) obj.portalLinks.push(defMap[reqId]);
     });
   }
   if (!obj.photos || typeof obj.photos !== 'object') obj.photos = {};
@@ -1608,6 +1738,40 @@ function ensureStateShape(obj) {
       if (typeof t.fungsi !== 'string' || !t.fungsi.trim()) t.fungsi = DEFAULT_TEAM_FUNGSI[t.id] || '';
     });
   }
+  if (Array.isArray(obj.rhpk)) {
+    obj.rhpk.forEach(x => {
+      if (!x.sheetUrl || !/^https?:\/\//i.test(String(x.sheetUrl))) x.sheetUrl = OFFICIAL_URLS.rhpk;
+    });
+  }
+  if (Array.isArray(obj.rapk)) {
+    const mIdx = Math.max(0, PERIODS.indexOf(obj.currentPeriod || 'Desember 2026'));
+    if (!obj._pk24Migrated) {
+      const fresh24 = createOfficialIkuList();
+      const oldByName = Object.fromEntries(obj.rapk.map(x => [String(x.nama || '').toLowerCase().slice(0, 32), x]));
+      obj.rapk = fresh24.map(f => {
+        const prev = oldByName[String(f.nama || '').toLowerCase().slice(0, 32)];
+        return prev ? { ...f, realisasi: prev.realisasi ?? f.realisasi, kendala: prev.kendala ?? f.kendala, catatanReviewer: prev.catatanReviewer ?? f.catatanReviewer, buktiUrl: prev.buktiUrl || f.buktiUrl, updatedAt: prev.updatedAt || f.updatedAt } : f;
+      });
+      obj._pk24Migrated = true;
+    }
+    obj.rapk.forEach(x => {
+      const ref = RAPK_2026_TARGETS[x.id];
+      if (ref && !x._customTargets) {
+        x.targetTahun = ref.tahun;
+        x.targetBulanan = [...ref.bulanan];
+        x.targetPeriode = ref.bulanan[mIdx] ?? ref.tahun;
+      } else {
+        if (x.targetTahun === undefined || x.targetTahun === null) x.targetTahun = x.targetPeriode ?? 0;
+        if (!Array.isArray(x.targetBulanan) || x.targetBulanan.length !== 12) x.targetBulanan = Array(12).fill(x.targetPeriode ?? x.targetTahun);
+      }
+    });
+  }
+  if (!Array.isArray(obj.lkjInterim) || !obj.lkjInterim.length) obj.lkjInterim = createDefaultLkjInterim();
+  else obj.lkjInterim.forEach(x => { if (!x.link) x.link = OFFICIAL_URLS.lkj; });
+  if (typeof obj.lkjQuarter !== 'string' || !obj.lkjQuarter) obj.lkjQuarter = 'Triwulan IV 2026';
+  if (!Array.isArray(obj.evalInternal) || !obj.evalInternal.length) obj.evalInternal = createDefaultEvalInternal();
+  else obj.evalInternal.forEach(x => { if (!x.link) x.link = OFFICIAL_URLS.eval; });
+  if (typeof obj.evalCycle !== 'string' || !obj.evalCycle) obj.evalCycle = 'Evaluasi Semester II 2026';
   return obj;
 }
 
@@ -1629,10 +1793,16 @@ function copyText(text, label = 'Tautan') {
 
 function renderPortalLinksSection() {
   const s = calcStats();
+  const lkjList = state.lkjInterim || [];
+  const lkjValid = lkjList.filter(x => x.status === 'terverifikasi').length;
+  const evList = state.evalInternal || [];
+  const evValid = evList.filter(x => x.status === 'terverifikasi').length;
   const catMeta = {
     caput: { pct: Math.round((s.caputValid / Math.max(1, s.caputTotal)) * 100), info: `${s.caputValid}/${s.caputTotal} RO Valid · PCRO ${s.avgPcro.toFixed(0)}%`, glow: '#38bdf8' },
-    rhpk:  { pct: Math.round((s.rhpkValid / Math.max(1, s.rhpkTotal)) * 100), info: `${s.rhpkValid}/${s.rhpkTotal} Tim Valid · ${state.rhpk.filter(x => x.checks.simetris).length} Simetris`, glow: '#00C462' },
-    rapk:  { pct: Math.round((s.rapkValid / Math.max(1, s.rapkTotal)) * 100), info: `${s.rapkValid}/${s.rapkTotal} IKU Valid · Rata-rata ${s.avgRapk.toFixed(0)}%`, glow: '#00d46a' }
+    rhpk:  { pct: Math.round((s.rhpkValid / Math.max(1, s.rhpkTotal)) * 100), info: `${s.rhpkValid}/${s.rhpkTotal} Tim Valid · Google Drive RHPK`, glow: '#00C462' },
+    rapk:  { pct: Math.round((s.rapkValid / Math.max(1, s.rapkTotal)) * 100), info: `${s.rapkValid}/${s.rapkTotal} IKU Valid · Rata-rata ${s.avgRapk.toFixed(0)}%`, glow: '#00d46a' },
+    lkj_interim: { pct: Math.round((lkjValid / Math.max(1, lkjList.length)) * 100), info: `${lkjValid}/${lkjList.length} Komponen LKj · Google Docs`, glow: '#38bdf8' },
+    eval_internal: { pct: Math.round((evValid / Math.max(1, evList.length)) * 100), info: `${evValid}/${evList.length} Area Evaluasi · Google Docs`, glow: '#00C462' }
   };
   return `
     <section style="display:flex; flex-direction:column; gap:11px;">
@@ -1643,7 +1813,7 @@ function renderPortalLinksSection() {
         </div>
         <button class="btn btn-sm no-print" onclick="openEditLinkModal(null)">+ Tambah Tautan</button>
       </div>
-      <div class="grid-4">
+      <div class="grid-3">
         ${state.portalLinks.map(lk => {
           const m = lk.id === 'link-simetris'
             ? { pct: Math.round((state.rhpk.filter(x => x.checks.simetris).length / Math.max(1, s.rhpkTotal)) * 100), info: `${state.rhpk.filter(x => x.checks.simetris).length}/${s.rhpkTotal} Tim sudah input Simetris`, glow: '#38bdf8' }
@@ -1780,7 +1950,7 @@ function switchPeriod(newPeriod) {
     state.caput = state.caput.map(x => ({ ...x, realisasiVol: 0, pcro: 0, realisasiAnggaran: 0, status: 'belum', updatedAt: '-', kendala: '', catatanReviewer: '' }));
     state.rhpk  = state.rhpk.map(x => ({ ...x, checks: { tabulasi: false, rumus: false, bukti: false, simetris: false }, status: 'belum', updatedAt: '-', catatanPic: '', catatanReviewer: '' }));
     state.rapk  = state.rapk.map(x => ({ ...x, realisasi: 0, status: 'belum', updatedAt: '-', kendala: '', rtl: '', catatanReviewer: '' }));
-    state.logs  = [{ time: nowStamp().slice(0, 12), actor: 'Sistem SIMONI 3D', action: `Periode baru ${newPeriod} diinisialisasi otomatis dari struktur 30 IKU & 7 RO resmi.` }];
+    state.logs  = [{ time: nowStamp().slice(0, 12), actor: 'Sistem SIMONI 3D', action: `Periode baru ${newPeriod} diinisialisasi otomatis dari struktur 24 IKU & 7 RO resmi.` }];
     showToast(`Periode baru ${newPeriod} disiapkan otomatis (status awal bulan).`, 'success');
   }
   saveState();
@@ -2187,7 +2357,7 @@ function openSheetPasteModal(target = 'rapk', initialText = '') {
     ? '3151.QMA.001\t220\t205\t93.2\t89.5\tTerverifikasi\n3151.QDC.001\t12\t10\t83.3\t78.0\tMenunggu'
     : 'IKU 01\t95\t96.5\tTerverifikasi\nIKU 18\t80\t75\tMenunggu\nTIM 27\t90\t88.5\tProses';
   openModal(
-    isCaput ? 'Impor & Sinkronisasi Cepat — Capaian Output (RO)' : 'Impor & Sinkronisasi Cepat — Capaian RAPK (30 IKU)',
+    isCaput ? 'Impor & Sinkronisasi Cepat — Capaian Output (RO)' : 'Impor & Sinkronisasi Cepat — Capaian RAPK (24 IKU)',
     'Salin baris langsung dari Google Sheets / Excel (Ctrl+C) lalu tempel di bawah (Ctrl+V)',
     `
       <div style="font-size:12px; color:var(--text-muted); line-height:1.5;">
@@ -2654,7 +2824,7 @@ function calcStats() {
   const caputAnomali = state.caput.filter(x => Math.abs(Number(x.pcro) - Number(x.realisasiAnggaran)) >= 15).length;
   const rhpkTotal = state.rhpk.length, rhpkValid = state.rhpk.filter(x => x.status === 'terverifikasi').length;
   const rapkTotal = state.rapk.length, rapkValid = state.rapk.filter(x => x.status === 'terverifikasi').length;
-  const rapkCaps = state.rapk.filter(x => x.realisasi > 0 && x.targetPeriode > 0).map(x => (x.realisasi / x.targetPeriode) * 100);
+  const rapkCaps = state.rapk.map(x => { const tb = getRapkTargetBulan(x); return (tb > 0 && x.realisasi > 0) ? (x.realisasi / tb) * 100 : null; }).filter(v => v !== null);
   const avgRapk = rapkCaps.length ? rapkCaps.reduce((a, b) => a + b, 0) / rapkCaps.length : 0;
   const all = [...state.caput, ...state.rhpk, ...state.rapk];
   const totalItems = all.length, totalValid = caputValid + rhpkValid + rapkValid;
@@ -2795,7 +2965,7 @@ function openRobotAssistantModal() {
     <div style="display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px;">
       <button class="btn" style="justify-content:flex-start;" onclick="closeModal(); setTab('caput');">📊 Cek Capaian Output (${s.caputValid}/${s.caputTotal})</button>
       <button class="btn" style="justify-content:flex-start;" onclick="closeModal(); setTab('rhpk');">📝 Cek Kertas Kerja RHPK (${s.rhpkValid}/${s.rhpkTotal})</button>
-      <button class="btn" style="justify-content:flex-start;" onclick="closeModal(); setTab('rapk');">🎯 Cek 30 IKU RAPK (${s.rapkValid}/${s.rapkTotal})</button>
+      <button class="btn" style="justify-content:flex-start;" onclick="closeModal(); setTab('rapk');">🎯 Cek 24 IKU RAPK (${s.rapkValid}/${s.rapkTotal})</button>
       <button class="btn" style="justify-content:flex-start;" onclick="closeModal(); setTab('whatsapp');">💬 Buat Pengingat WhatsApp</button>
     </div>
 
@@ -2854,19 +3024,23 @@ function showToast(msg, tone = 'success') {
 // NAVIGATION (Tema Resmi BPOM RI: Biru BPOM & Hijau BPOM)
 // =============================================================================
 const NAV_ITEMS = [
-  { id: 'overview', label: 'Ringkasan', sub: 'Monitoring Pelaporan Rutin Awal Bulan · Loka POM di Kabupaten Sambas', color: '#38bdf8', grad: 'linear-gradient(135deg,#00529B,#00A651)',
-    icon: '<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>' },
-  { id: 'caput', label: 'Capaian Output', sub: 'Monitoring Rincian Output (RO), PCRO & Deteksi Anomali SAKTI / e-Monev', color: '#38bdf8', grad: 'linear-gradient(135deg,#004B8D,#0066B3)',
+  { id: 'caput', label: 'Capaian Output', sub: 'Monitoring Rincian Output (RO), Realisasi Volume & Serapan Anggaran · Loka POM Sambas', color: '#38bdf8', grad: 'linear-gradient(135deg,#004B8D,#0066B3)',
     icon: '<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>' },
-  { id: 'rhpk', label: 'Kertas Kerja RHPK', sub: 'Validasi Rekapitulasi Hasil Pelaksanaan Kegiatan & Sinkronisasi Simetris', color: '#4ade80', grad: 'linear-gradient(135deg,#008E46,#00A651)',
+  { id: 'rhpk', label: 'Kertas Kerja RHPK', sub: 'Monitoring & Validasi Kertas Kerja RHPK per Indikator & Ketua Tim Kerja', color: '#4ade80', grad: 'linear-gradient(135deg,#008E46,#00A651)',
     icon: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>' },
-  { id: 'rapk', label: 'Capaian RAPK', sub: 'Monitoring 30 Indikator Kinerja Utama (IKU) & Rencana Tindak Lanjut', color: '#7dd3fc', grad: 'linear-gradient(135deg,#004B8D,#008E46)',
+  { id: 'rapk', label: 'Capaian RAPK', sub: 'Monitoring Indikator Kinerja Utama (IKU) & Target RAPK 2026', color: '#7dd3fc', grad: 'linear-gradient(135deg,#004B8D,#008E46)',
     icon: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>' },
-  { id: 'whatsapp', label: 'Pengingat WA & Log', sub: 'Generator Pesan Koordinasi WhatsApp Otomatis & Jejak Audit', color: '#4ade80', grad: 'linear-gradient(135deg,#00A651,#00529B)',
-    icon: '<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>' },
-  { id: 'settings', label: 'Pengaturan & PIC', sub: 'Master Tim Kerja (NIP & Fungsi), Batas Waktu, Backup & Integrasi Sheets', color: '#93c5fd', grad: 'linear-gradient(135deg,#003B73,#007A4D)',
-    icon: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>' }
+  { id: 'lkj_interim', label: 'Laporan Kinerja Interim', sub: 'Monitoring Penyusunan & Reviu Laporan Kinerja (LKj) Interim Triwulanan · Loka POM Sambas', color: '#38bdf8', grad: 'linear-gradient(135deg,#00529B,#00A651)',
+    icon: '<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>' },
+  { id: 'eval_internal', label: 'Laporan Evaluasi Internal', sub: 'Pemantauan Evaluasi AKIP/SAKIP Internal, Manajemen Risiko, CAPA & Zona Integritas', color: '#4ade80', grad: 'linear-gradient(135deg,#003B73,#00A651)',
+    icon: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/>' }
 ];
+
+const EXTRA_TAB_META = {
+  overview: { label: 'SIMONI BPOM // AI COMMAND CENTER', sub: 'Monitoring Pelaporan Rutin Awal Bulan · Loka POM di Kabupaten Sambas' },
+  whatsapp: { label: 'Pengingat WA & Log', sub: 'Generator Pesan Koordinasi WhatsApp Otomatis & Jejak Audit' },
+  settings: { label: 'Pengaturan & PIC', sub: 'Master Tim Kerja (NIP & Fungsi), Batas Waktu, Backup & Integrasi Sheets' }
+};
 
 function setTab(id, teamFilter = null) {
   state.activeTab = id;
@@ -2885,9 +3059,11 @@ function setRole(r) {
 
 function renderChrome() {
   const s = calcStats();
-  const active = NAV_ITEMS.find(n => n.id === state.activeTab) || NAV_ITEMS[0];
-  document.getElementById('page-title').textContent = state.activeTab === 'overview' ? 'SIMONI BPOM // AI COMMAND CENTER' : active.label;
+  const active = NAV_ITEMS.find(n => n.id === state.activeTab) || EXTRA_TAB_META[state.activeTab] || EXTRA_TAB_META.overview;
+  document.getElementById('page-title').textContent = active.label;
   document.getElementById('page-subtitle').textContent = active.sub;
+  const homeBtn = document.getElementById('btn-home-top');
+  if (homeBtn) homeBtn.style.display = state.activeTab === 'overview' ? 'none' : 'inline-flex';
   document.getElementById('print-period-line').textContent = `REKAPITULASI MONITORING PELAPORAN AWAL BULAN — PERIODE ${state.currentPeriod.toUpperCase()}`;
 
   document.getElementById('sidebar-pct').textContent = `${s.pct}%`;
@@ -2899,13 +3075,17 @@ function renderChrome() {
   pSel.onchange = e => switchPeriod(e.target.value);
   updateSyncPill();
 
-  document.getElementById('role-perencana').className = state.role === 'perencana' ? 'active-blue' : '';
-  document.getElementById('role-pic').className = state.role === 'pic' ? 'active-green' : '';
+  const rpEl = document.getElementById('role-perencana');
+  const rpicEl = document.getElementById('role-pic');
+  if (rpEl) rpEl.className = state.role === 'perencana' ? 'active-blue' : '';
+  if (rpicEl) rpicEl.className = state.role === 'pic' ? 'active-green' : '';
 
   const pending = {
     caput: state.caput.filter(x => x.status !== 'terverifikasi').length,
     rhpk:  state.rhpk.filter(x => x.status !== 'terverifikasi').length,
-    rapk:  state.rapk.filter(x => x.status !== 'terverifikasi').length
+    rapk:  state.rapk.filter(x => x.status !== 'terverifikasi').length,
+    lkj_interim: (state.lkjInterim || []).filter(x => x.status !== 'terverifikasi').length,
+    eval_internal: (state.evalInternal || []).filter(x => x.status !== 'terverifikasi').length
   };
 
   document.getElementById('desktop-nav').innerHTML = NAV_ITEMS.map(item => {
@@ -2932,11 +3112,19 @@ function renderChrome() {
   if (sbLinks) {
     sbLinks.innerHTML = `
       <div style="font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--sidebar-muted); margin-bottom:7px;">Tautan Cepat Pengisian</div>
-      <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:6px;">
-        ${state.portalLinks.slice(0, 3).map(lk => `
-          <a href="${esc(lk.url)}" target="_blank" rel="noopener" title="${esc(lk.title)}" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; padding:8px 4px; border-radius:10px; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.12); color:#f1f5f9; text-decoration:none; font-size:11px; font-weight:600;">
-            ${linkBrandIcon(lk.iconType, 19)}
+      <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-bottom:6px;">
+        ${state.portalLinks.filter(l => ['caput','rhpk','rapk'].includes(l.category) && l.id !== 'link-simetris').slice(0, 3).map(lk => `
+          <a href="${esc(lk.url)}" target="_blank" rel="noopener" title="${esc(lk.title)}" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; padding:7px 4px; border-radius:10px; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.12); color:#f1f5f9; text-decoration:none; font-size:10.5px; font-weight:600;">
+            ${linkBrandIcon(lk.iconType, 18)}
             <span>${esc(lk.category === 'caput' ? 'Caput' : lk.category === 'rhpk' ? 'RHPK' : 'RAPK')}</span>
+          </a>
+        `).join('')}
+      </div>
+      <div style="display:grid; grid-template-columns:repeat(2,1fr); gap:6px;">
+        ${state.portalLinks.filter(l => ['lkj_interim','eval_internal'].includes(l.category)).slice(0, 2).map(lk => `
+          <a href="${esc(lk.url)}" target="_blank" rel="noopener" title="${esc(lk.title)}" style="display:flex; align-items:center; justify-content:center; gap:5px; padding:6px 6px; border-radius:10px; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.12); color:#f1f5f9; text-decoration:none; font-size:10.5px; font-weight:600;">
+            ${linkBrandIcon(lk.iconType, 16)}
+            <span>${esc(lk.category === 'lkj_interim' ? 'LKj Interim' : 'Evaluasi')}</span>
           </a>
         `).join('')}
       </div>`;
@@ -3051,7 +3239,7 @@ function renderOverview() {
             <span class="badge" style="background:rgba(0,196,98,0.18); color:#4ade80; border:1px solid rgba(0,196,98,0.42); font-size:10px; padding:2px 8px;">● LIVE FEED</span>
           </div>
           <div style="display:flex; align-items:center; gap:12px;">
-            <svg width="112" height="112" viewBox="0 0 120 120" fill="none" style="flex-shrink:0;" aria-hidden="true">
+            <svg width="96" height="96" viewBox="0 0 120 120" fill="none" style="flex-shrink:0;" aria-hidden="true">
               <defs>
                 <radialGradient id="radGlow" cx="50%" cy="50%" r="50%">
                   <stop offset="0%" stop-color="#00d46a" stop-opacity="0.22"/>
@@ -3076,16 +3264,16 @@ function renderOverview() {
               <circle cx="72" cy="82" r="2.6" fill="#fcd34d"/>
               <circle cx="60" cy="60" r="3.2" fill="#ffffff"/>
             </svg>
-            <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:7px; font-size:11.5px;">
-              <div style="display:flex; justify-content:space-between; gap:6px; padding:5px 8px; border-radius:8px; background:rgba(4,18,38,0.55); border:1px solid rgba(56,189,248,0.18);">
+            <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:6px; font-size:11px;">
+              <div style="display:flex; justify-content:space-between; gap:6px; padding:5px 8px; border-radius:8px; background:rgba(4,18,38,0.55); border:1px solid rgba(56,189,248,0.18); white-space:nowrap;">
                 <span style="color:#bae6fd;">RHPK Tgl ${state.deadlines.rhpk}</span>
                 <strong id="cd-rhpk" class="tabular" style="color:${cdRhpk.tone};">${cdRhpk.text}</strong>
               </div>
-              <div style="display:flex; justify-content:space-between; gap:6px; padding:5px 8px; border-radius:8px; background:rgba(4,18,38,0.55); border:1px solid rgba(56,189,248,0.18);">
+              <div style="display:flex; justify-content:space-between; gap:6px; padding:5px 8px; border-radius:8px; background:rgba(4,18,38,0.55); border:1px solid rgba(56,189,248,0.18); white-space:nowrap;">
                 <span style="color:#bae6fd;">Caput Tgl ${state.deadlines.caput}</span>
                 <strong id="cd-caput" class="tabular" style="color:${cdCaput.tone};">${cdCaput.text}</strong>
               </div>
-              <div style="display:flex; justify-content:space-between; gap:6px; padding:5px 8px; border-radius:8px; background:rgba(4,18,38,0.55); border:1px solid rgba(56,189,248,0.18);">
+              <div style="display:flex; justify-content:space-between; gap:6px; padding:5px 8px; border-radius:8px; background:rgba(4,18,38,0.55); border:1px solid rgba(56,189,248,0.18); white-space:nowrap;">
                 <span style="color:#bae6fd;">RAPK Tgl ${state.deadlines.rapk}</span>
                 <strong id="cd-rapk" class="tabular" style="color:${cdRapk.tone};">${cdRapk.text}</strong>
               </div>
@@ -3248,7 +3436,6 @@ function renderOverview() {
 function renderCaput() {
   const list = state.caput.filter(x => {
     if (ui.caputTeam !== 'all' && x.teamId !== ui.caputTeam) return false;
-    if (ui.caputStatus !== 'all' && x.status !== ui.caputStatus) return false;
     if (ui.caputSearch && !(`${x.kode} ${x.nama} ${getTeam(x.teamId).name}`).toLowerCase().includes(ui.caputSearch.toLowerCase())) return false;
     return true;
   });
@@ -3263,10 +3450,6 @@ function renderCaput() {
             <option value="all" ${ui.caputTeam === 'all' ? 'selected' : ''}>Semua Tim Kerja</option>
             ${state.teams.map(t => `<option value="${t.id}" ${ui.caputTeam === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}
           </select>
-          <select class="select" onchange="ui.caputStatus=this.value; renderMain()">
-            <option value="all" ${ui.caputStatus === 'all' ? 'selected' : ''}>Semua Status</option>
-            ${Object.entries(STATUS_META).map(([k, m]) => `<option value="${k}" ${ui.caputStatus === k ? 'selected' : ''}>${m.label}</option>`).join('')}
-          </select>
         </div>
         <div style="display:flex; flex-wrap:wrap; gap:6px;">
           <button class="btn btn-sm" onclick="pullFromOfficialSheet('caput')" title="Tarik data langsung dari Google Sheets Capaian Output">⚡ Tarik Sheets</button>
@@ -3276,25 +3459,24 @@ function renderCaput() {
       </div>
 
       <div class="card">
-        <div class="card-header" style="border-left:4px solid #2563eb;">
+        <div class="card-header" style="border-left:4px solid #004B8D;">
           <div>
-            <h2 class="card-title">Daftar Rincian Output (RO) — SAKTI &amp; e-Monev</h2>
-            <p class="card-sub">Anomali SAKTI ditandai otomatis apabila selisih PCRO dan Realisasi Anggaran ≥ 15%</p>
+            <h2 class="card-title">Daftar Rincian Output (RO)</h2>
+            <p class="card-sub">Pantau realisasi volume dan serapan anggaran tiap Rincian Output · Klik baris untuk ubah data</p>
           </div>
-          <span class="badge tabular" style="background:rgba(37,99,235,0.14); color:#2563eb;">${list.length} / ${state.caput.length} RO</span>
+          <span class="badge tabular" style="background:rgba(56,189,248,0.14); color:#38bdf8;">${list.length} / ${state.caput.length} RO</span>
         </div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Kode &amp; Rincian Output</th><th>Tim / PIC</th><th class="text-right">Volume</th><th class="text-right">PCRO</th><th class="text-right">Serapan</th><th>Status</th><th class="text-right no-print">Aksi</th></tr></thead>
+            <thead><tr><th>Kode &amp; Rincian Output</th><th>Tim / PIC</th><th class="text-right">Volume</th><th class="text-right">Serapan</th></tr></thead>
             <tbody>
               ${list.map(x => {
-                const t = getTeam(x.teamId), gap = Math.abs(Number(x.pcro) - Number(x.realisasiAnggaran));
+                const t = getTeam(x.teamId);
                 return `
-                  <tr>
-                    <td style="max-width:340px;">
+                  <tr style="cursor:pointer;" onclick="openItemModal('caput','${x.id}')" title="Klik baris untuk mengubah data RO">
+                    <td style="max-width:420px;">
                       <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-                        <span class="mono" style="font-weight:700; padding:2px 7px; border-radius:6px; background:rgba(37,99,235,0.12); color:#2563eb;">${esc(x.kode)}</span>
-                        ${gap >= 15 ? `<span class="badge tabular" style="background:linear-gradient(90deg,#e11d48,#f59e0b); color:#fff;">Gap ${gap.toFixed(1)}%</span>` : ''}
+                        <span class="mono" style="font-weight:700; padding:2px 7px; border-radius:6px; background:rgba(56,189,248,0.14); color:#38bdf8;">${esc(x.kode)}</span>
                       </div>
                       <div style="font-weight:700; margin-top:4px;">${esc(x.nama)}</div>
                       ${x.catatanReviewer ? `<div style="font-size:11.5px; color:var(--text-muted); margin-top:3px;">Catatan: ${esc(x.catatanReviewer)}</div>` : ''}
@@ -3309,13 +3491,7 @@ function renderCaput() {
                       </div>
                     </td>
                     <td class="text-right tabular"><div style="font-weight:700">${x.realisasiVol} / ${x.targetVol}</div><div style="font-size:11.5px; color:var(--text-muted)">${esc(x.satuan)}</div></td>
-                    <td class="text-right tabular" style="font-weight:800; color:#0284c7;">${Number(x.pcro).toFixed(1)}%</td>
-                    <td class="text-right tabular" style="font-weight:600;">${Number(x.realisasiAnggaran).toFixed(1)}%</td>
-                    <td>${badge(x.status)}<div style="font-size:11px; color:var(--text-muted); margin-top:4px;" class="tabular">${esc(x.updatedAt)}</div></td>
-                    <td class="text-right no-print" style="white-space:nowrap;">
-                      <button class="btn btn-sm" onclick="openItemModal('caput','${x.id}')">${state.role === 'perencana' ? 'Review' : 'Edit'}</button>
-                      ${state.role === 'perencana' && x.status !== 'terverifikasi' ? `<button class="btn btn-sm btn-success" onclick="quickVerify('caput','${x.id}', event)">Valid</button>` : ''}
-                    </td>
+                    <td class="text-right tabular" style="font-weight:800; color:#4ade80;">${Number(x.realisasiAnggaran).toFixed(1)}%</td>
                   </tr>`;
               }).join('')}
             </tbody>
@@ -3333,10 +3509,8 @@ function renderRhpk() {
     if (ui.rhpkSearch && !(`${x.judul} ${getTeam(x.teamId).name}`).toLowerCase().includes(ui.rhpkSearch.toLowerCase())) return false;
     return true;
   });
-  const checkDefs = [['tabulasi','Tabulasi Data'],['rumus','Validasi Rumus'],['bukti','Bukti Dukung'],['simetris','Input Simetris']];
-
   return `
-    <div class="animate-3d" style="display:flex; flex-direction:column; gap:16px;">
+    <div class="animate-3d" style="display:flex; flex-direction:column; gap:16px; padding-bottom:84px;">
       ${renderCategoryLinkBanner('rhpk')}
       <div class="card card-pad no-print" style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
         <div style="display:flex; flex-wrap:wrap; gap:8px; flex:1;">
@@ -3355,9 +3529,11 @@ function renderRhpk() {
 
       <div class="scene-3d grid-2">
         ${list.map(item => {
-          const t = getTeam(item.teamId), c = getTeamColor(item.teamId), pct = rhpkPct(item);
+          const t = getTeam(item.teamId), c = getTeamColor(item.teamId);
+          const driveHref = (item.sheetUrl && /^https?:\/\//i.test(String(item.sheetUrl))) ? item.sheetUrl : OFFICIAL_URLS.rhpk;
+          const indLinks = RHPK_INDICATOR_LINKS[item.teamId] || [{ label: 'Buka Folder Drive RHPK', url: driveHref, iconType: 'drive' }];
           return `
-            <article class="tilt-card card card-pad" style="display:flex; flex-direction:column; justify-content:space-between; gap:14px;">
+            <article class="tilt-card card card-pad" style="display:flex; flex-direction:column; gap:14px;">
               <div class="tilt-glare"></div>
               <div class="accent-strip" style="background:linear-gradient(90deg,${c.top},${c.bot});"></div>
               <div class="depth-1" style="display:flex; flex-direction:column; gap:12px;">
@@ -3367,33 +3543,32 @@ function renderRhpk() {
                     <div style="min-width:0;">
                       <div style="font-size:12px; font-weight:700; color:${c.hex};">${esc(t.name)} · <span style="color:var(--text-muted); font-weight:500;">${esc(t.pic)}</span></div>
                       <h3 style="margin:3px 0 0; font-size:14.5px; font-weight:800;">${esc(item.judul)}</h3>
+                      <div style="font-size:11.5px; color:var(--text-muted); margin-top:3px;">${indLinks.length} tautan indikator kinerja</div>
                     </div>
                   </div>
                   ${badge(item.status)}
                 </div>
 
-                <div>
-                  <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:5px;">
-                    <span style="color:var(--text-muted)">${item.indikatorCount} indikator kinerja unit</span>
-                    <strong class="tabular" style="color:${pct === 100 ? '#10b981' : c.hex};">${pct}% kelengkapan</strong>
-                  </div>
-                  <div class="bar-track"><div class="bar-fill" style="width:${pct}%; background:linear-gradient(90deg,${c.top},${pct === 100 ? '#10b981' : c.bot});"></div></div>
-                </div>
-
-                <div class="check-grid">
-                  ${checkDefs.map(([k, lbl]) => {
-                    const ok = !!item.checks[k];
-                    return `<button class="check-btn ${ok ? 'checked' : ''}" onclick="toggleRhpkCheck('${item.id}','${k}', event)"><span class="check-box">${ok ? '✓' : ''}</span><span>${lbl}</span></button>`;
-                  }).join('')}
-                </div>
-
                 ${item.catatanReviewer ? `<div style="background:var(--surface-subtle); border:1px solid var(--border); border-radius:10px; padding:9px 11px; font-size:12px;"><strong>Catatan Perencana:</strong> <span style="color:var(--text-muted)">${esc(item.catatanReviewer)}</span></div>` : ''}
+
+                <div style="display:flex; flex-direction:column; gap:6px;">
+                  <div style="font-size:11px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.04em;">Tautan Kertas Kerja per Indikator (Google Drive)</div>
+                  <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                    ${indLinks.map(ind => `
+                      <a href="${esc(ind.url)}" target="_blank" rel="noopener noreferrer" title="${esc(ind.label)}" style="display:inline-flex; align-items:center; gap:5px; padding:5px 10px; border-radius:8px; background:rgba(0,75,141,0.18); border:1px solid rgba(56,189,248,0.32); color:var(--text); text-decoration:none; font-size:11px; font-weight:600; max-width:100%; cursor:pointer;">
+                        ${linkBrandIcon(ind.iconType || 'sheets', 14)}
+                        <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:295px;">${esc(ind.label)}</span>
+                        <span style="color:#4ade80; font-size:10px;">↗</span>
+                      </a>
+                    `).join('')}
+                  </div>
+                </div>
               </div>
 
-              <div class="depth-1" style="border-top:1px solid var(--border); padding-top:11px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <div class="depth-1" style="margin-top:auto; border-top:1px solid var(--border); padding-top:11px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
                 <span style="font-size:11.5px; color:var(--text-muted)" class="tabular">Update: ${esc(item.updatedAt)}</span>
                 <div class="no-print" style="display:flex; gap:6px;">
-                  ${item.sheetUrl ? `<a class="btn btn-sm" href="${esc(item.sheetUrl)}" target="_blank" rel="noopener">${linkBrandIcon('drive', 14)}<span>Buka Drive</span></a>` : ''}
+                  <a class="btn btn-sm" href="${esc(driveHref)}" target="_blank" rel="noopener noreferrer">${linkBrandIcon('drive', 14)}<span>Buka Drive</span></a>
                   <button class="btn btn-sm btn-success" onclick="openItemModal('rhpk','${item.id}')">${state.role === 'perencana' ? 'Verifikasi / Catatan' : 'Update'}</button>
                 </div>
               </div>
@@ -3405,9 +3580,11 @@ function renderRhpk() {
 }
 
 function renderRapk() {
+  const mIdx = getPeriodMonthIdx();
+  const mCode = RAPK_MONTH_SHORT[mIdx] || 'B12';
+  const mName = RAPK_MONTH_NAMES[mIdx] || 'Des';
   const list = state.rapk.filter(x => {
     if (ui.rapkTeam !== 'all' && x.teamId !== ui.rapkTeam) return false;
-    if (ui.rapkStatus !== 'all' && x.status !== ui.rapkStatus) return false;
     if (ui.rapkSearch) {
       const t = getTeam(x.teamId);
       const hay = `${x.kode} ${x.nama} ${t.pic} ${t.name} ${(x.anggota || []).join(' ')}`.toLowerCase();
@@ -3417,7 +3594,7 @@ function renderRapk() {
   });
 
   return `
-    <div class="animate-3d" style="display:flex; flex-direction:column; gap:16px;">
+    <div class="animate-3d" style="display:flex; flex-direction:column; gap:16px; padding-bottom:84px;">
       ${renderCategoryLinkBanner('rapk')}
       <div class="card card-pad no-print" style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
         <div style="display:flex; flex-wrap:wrap; gap:8px; flex:1;">
@@ -3425,10 +3602,6 @@ function renderRapk() {
           <select class="select" onchange="ui.rapkTeam=this.value; renderMain()">
             <option value="all" ${ui.rapkTeam === 'all' ? 'selected' : ''}>Semua Ketua Tim (${state.teams.length})</option>
             ${state.teams.map(t => `<option value="${t.id}" ${ui.rapkTeam === t.id ? 'selected' : ''}>${esc(t.pic)}</option>`).join('')}
-          </select>
-          <select class="select" onchange="ui.rapkStatus=this.value; renderMain()">
-            <option value="all" ${ui.rapkStatus === 'all' ? 'selected' : ''}>Semua Status</option>
-            ${Object.entries(STATUS_META).map(([k, m]) => `<option value="${k}" ${ui.rapkStatus === k ? 'selected' : ''}>${m.label}</option>`).join('')}
           </select>
         </div>
         <div style="display:flex; flex-wrap:wrap; gap:6px;">
@@ -3441,44 +3614,49 @@ function renderRapk() {
       <div class="card">
         <div class="card-header" style="border-left:4px solid #f59e0b;">
           <div>
-            <h2 class="card-title">Capaian RAPK · 30 Indikator Kinerja Utama &amp; Tim Kerja</h2>
-            <p class="card-sub">Sesuai ${ST_REFERENCE} · Klik foto untuk mengganti foto profil, klik <strong>Lihat Tugas</strong> untuk rincian anggota</p>
+            <h2 class="card-title">Capaian RAPK · 24 Indikator Kinerja Utama (PK 2026)</h2>
+            <p class="card-sub">Sesuai ${PK_REFERENCE} &amp; RAPK 2026 · Ganti bulan di atas untuk lihat target B01–B12</p>
           </div>
-          <span class="badge tabular" style="background:rgba(245,158,11,0.16); color:#d97706;">${list.length} / ${state.rapk.length} IKU</span>
+          <span class="badge tabular" style="background:rgba(245,158,11,0.16); color:#f59e0b;">${list.length} / ${state.rapk.length} IKU · ${mCode} (${mName})</span>
         </div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Kode &amp; Indikator Kinerja Utama (IKU)</th><th>Ketua Tim Kerja &amp; Anggota</th><th class="text-right">Target</th><th class="text-right">Realisasi</th><th class="text-right">Capaian</th><th>Rencana Tindak Lanjut (RTL)</th><th>Status</th><th class="text-right no-print">Aksi</th></tr></thead>
+            <thead><tr><th>Kode &amp; Indikator Kinerja Utama (IKU)</th><th>Ketua Tim Kerja &amp; Anggota</th><th class="text-right">Target Tahun</th><th class="text-right">Target ${mCode} (${mName})</th><th class="text-right">Realisasi</th><th class="text-right">Capaian</th><th class="text-right no-print">Aksi</th></tr></thead>
             <tbody>
               ${list.map(x => {
                 const t = getTeam(x.teamId), c = getTeamColor(x.teamId), anggotaCount = (x.anggota || []).length;
-                const cap = x.targetPeriode > 0 && x.realisasi > 0 ? (x.realisasi / x.targetPeriode) * 100 : 0;
-                const col = cap >= 100 ? '#10b981' : cap >= 85 ? '#0284c7' : cap > 0 ? '#e11d48' : 'var(--text-muted)';
+                const tgtTahun = getRapkTargetTahun(x);
+                const tgtBulan = getRapkTargetBulan(x, mIdx);
+                const hasMonthTgt = tgtBulan !== null && tgtBulan !== undefined && Number(tgtBulan) > 0;
+                const cap = hasMonthTgt && x.realisasi > 0 ? (x.realisasi / Number(tgtBulan)) * 100 : 0;
+                const col = cap >= 100 ? '#10b981' : cap >= 85 ? '#38bdf8' : cap > 0 ? '#fb7185' : 'var(--text-muted)';
+                const tip12 = (x.targetBulanan || []).map((v, i) => `${RAPK_MONTH_SHORT[i]}: ${v === null || v === undefined ? '-' : v}`).join(' | ');
                 return `
                   <tr>
-                    <td style="max-width:340px;"><span class="mono" style="font-weight:700; padding:2px 7px; border-radius:6px; background:rgba(245,158,11,0.16); color:#d97706;">${esc(x.kode)}</span><div style="font-weight:700; margin-top:4px; line-height:1.35;">${esc(x.nama)}</div></td>
+                    <td style="max-width:290px;"><span class="mono" style="font-weight:700; padding:2px 7px; border-radius:6px; background:rgba(245,158,11,0.16); color:#f59e0b;">${esc(x.kode)}</span><div style="font-weight:700; margin-top:4px; line-height:1.35;">${esc(x.nama)}</div></td>
                     <td style="white-space:nowrap;">
-                      <div style="display:flex; align-items:center; gap:9px;">
-                        ${renderAvatar(t.pic, 36, t.id, true)}
+                      <div style="display:flex; align-items:center; gap:8px;">
+                        ${renderAvatar(t.pic, 34, t.id, true)}
                         <div>
-                          <div style="font-weight:700;">${esc(t.pic)}</div>
+                          <div style="font-weight:700; font-size:12.5px;">${esc(t.pic)}</div>
                           <div style="font-size:11px; color:var(--text-muted); margin-top:1px;">${esc(t.jabatan || '')}</div>
                         </div>
                       </div>
                       ${anggotaCount ? `
-                        <div style="display:flex; align-items:center; gap:8px; margin-top:7px;">
-                          ${renderAvatarStack(x.anggota, 22, 4)}
-                          <button class="btn btn-sm" style="padding:2px 8px; font-size:11px; border:0; background:${c.hex}18; color:${c.hex};" onclick="openItemModal('rapk','${x.id}')">${anggotaCount} Anggota · Lihat Tugas</button>
+                        <div style="display:flex; align-items:center; gap:6px; margin-top:6px;">
+                          ${renderAvatarStack(x.anggota, 20, 4)}
+                          <button class="btn btn-sm" style="padding:2px 7px; font-size:10.5px; border:0; background:${c.hex}18; color:${c.hex};" onclick="openItemModal('rapk','${x.id}')">${anggotaCount} Anggota · Tugas</button>
                         </div>` : ''}
                     </td>
-                    <td class="text-right tabular">${x.targetPeriode} ${esc(x.satuan)}</td>
-                    <td class="text-right tabular" style="font-weight:700">${x.realisasi > 0 ? `${x.realisasi} ${esc(x.satuan)}` : '-'}</td>
-                    <td class="text-right tabular" style="font-weight:800; color:${col}">${cap > 0 ? `${cap.toFixed(1)}%` : 'Belum input'}</td>
-                    <td style="max-width:210px; font-size:12px; color:var(--text-muted)">${x.rtl ? esc(x.rtl) : '<em>Belum diisi</em>'}</td>
-                    <td>${badge(x.status)}</td>
+                    <td class="text-right tabular" style="font-weight:700; white-space:nowrap;">${fmtRapkVal(tgtTahun, esc(x.satuan))}</td>
+                    <td class="text-right tabular" style="white-space:nowrap;" title="${esc(tip12)}">
+                      <div style="font-weight:700; color:${hasMonthTgt ? '#38bdf8' : 'var(--text-muted)'};">${hasMonthTgt ? fmtRapkVal(tgtBulan, esc(x.satuan)) : '—'}</div>
+                      <button class="btn btn-sm no-print" style="margin-top:3px; padding:1px 6px; font-size:10px; border:1px solid var(--border); background:transparent; color:var(--text-muted);" onclick="openItemModal('rapk','${x.id}')">B01–B12</button>
+                    </td>
+                    <td class="text-right tabular" style="font-weight:700; white-space:nowrap;">${x.realisasi > 0 ? fmtRapkVal(x.realisasi, esc(x.satuan)) : '—'}</td>
+                    <td class="text-right tabular" style="font-weight:800; color:${col}; white-space:nowrap;">${!hasMonthTgt ? '<span style="color:var(--text-muted); font-weight:600; font-size:11px;">Akhir Thn</span>' : (cap > 0 ? `${cap.toFixed(1)}%` : 'Belum')}</td>
                     <td class="text-right no-print" style="white-space:nowrap;">
-                      <button class="btn btn-sm" onclick="openItemModal('rapk','${x.id}')">${state.role === 'perencana' ? 'Review' : 'Input'}</button>
-                      ${state.role === 'perencana' && x.status !== 'terverifikasi' ? `<button class="btn btn-sm btn-success" onclick="quickVerify('rapk','${x.id}', event)">Valid</button>` : ''}
+                      <button class="btn btn-sm" style="padding:5px 10px;" onclick="openItemModal('rapk','${x.id}')">Input</button>
                     </td>
                   </tr>`;
               }).join('')}
@@ -3830,31 +4008,51 @@ function openItemModal(type, id) {
     `, btns('saveRhpk'));
   } else {
     const ketua = getTeam(item.teamId);
+    const mIdx = getPeriodMonthIdx();
+    const mCode = RAPK_MONTH_SHORT[mIdx] || 'B12';
+    const mName = RAPK_MONTH_NAMES[mIdx] || 'Des';
+    const tgtTahun = getRapkTargetTahun(item);
+    const tgtBulan = getRapkTargetBulan(item, mIdx);
+    const bArr = Array.isArray(item.targetBulanan) && item.targetBulanan.length === 12
+      ? item.targetBulanan
+      : (RAPK_2026_TARGETS[item.id]?.bulanan || Array(12).fill(tgtTahun));
     const anggotaHtml = (item.anggota && item.anggota.length)
       ? `<div style="display:flex; flex-wrap:wrap; gap:7px; margin-top:7px;">${item.anggota.map(a => `<span style="display:inline-flex; align-items:center; gap:6px; padding:3px 9px 3px 4px; border-radius:999px; font-size:11px; font-weight:600; background:var(--surface-solid); border:1px solid var(--border);">${renderAvatar(a, 24, null, true)}<span>${esc(a)}</span></span>`).join('')}</div>`
       : '';
+    const monthGridHtml = `
+      <div style="border-radius:12px; padding:10px 12px; border:1px solid var(--border); background:var(--surface-subtle);">
+        <div style="font-size:11px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.04em; margin-bottom:8px;">Matriks Target Bulanan RAPK 2026 (B01–B12) · Target Tahun: <span style="color:#f59e0b;">${fmtRapkVal(tgtTahun, esc(item.satuan))}</span></div>
+        <div style="display:grid; grid-template-columns:repeat(6, minmax(0,1fr)); gap:6px;">
+          ${bArr.map((val, i) => `
+            <div style="padding:5px 6px; border-radius:8px; text-align:center; border:1px solid ${i === mIdx ? '#38bdf8' : 'var(--border)'}; background:${i === mIdx ? 'rgba(56,189,248,0.18)' : 'var(--surface-solid)'};">
+              <div style="font-size:10px; font-weight:700; color:${i === mIdx ? '#38bdf8' : 'var(--text-muted)'};">${RAPK_MONTH_SHORT[i]} · ${RAPK_MONTH_NAMES[i]}</div>
+              <div class="tabular" style="font-size:12px; font-weight:800; margin-top:2px; color:${val === null || val === undefined ? 'var(--text-muted)' : 'var(--text)'};">${val === null || val === undefined ? '—' : fmtRapkVal(val)}</div>
+            </div>
+          `).join('')}
+        </div>
+      </div>`;
     openModal(`Detail Capaian RAPK · ${item.kode}`, item.nama, `
       ${(item.tugas || anggotaHtml) ? `
         <div style="border-radius:12px; padding:12px 14px; border:1px solid var(--border); background:linear-gradient(135deg, rgba(245,158,11,0.08), rgba(2,132,199,0.06)); font-size:12px; display:flex; flex-direction:column; gap:8px;">
           <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px;">
             <strong>Struktur Tim Kerja · ${ST_REFERENCE}</strong>
-            <span style="display:inline-flex; align-items:center; gap:7px; padding:3px 10px 3px 4px; border-radius:999px; background:rgba(0,75,141,0.12); color:#004B8D; font-weight:700; font-size:11.5px;">${renderAvatar(ketua.pic, 26, ketua.id, true)}<span>Ketua: ${esc(ketua.pic)}</span></span>
+            <span style="display:inline-flex; align-items:center; gap:7px; padding:3px 10px 3px 4px; border-radius:999px; background:rgba(0,75,141,0.12); color:#38bdf8; font-weight:700; font-size:11.5px;">${renderAvatar(ketua.pic, 26, ketua.id, true)}<span>Ketua: ${esc(ketua.pic)}</span></span>
           </div>
           ${item.tugas ? `<div style="color:var(--text-muted); line-height:1.5;"><strong style="color:var(--text);">Uraian Tugas:</strong> ${esc(item.tugas)}</div>` : ''}
           ${anggotaHtml ? `<div><strong>Anggota Tim (${item.anggota.length} orang · klik foto untuk ubah):</strong>${anggotaHtml}</div>` : ''}
         </div>` : ''}
+      ${monthGridHtml}
       <div class="grid-2">
         <div><label class="field-label">Ketua Tim Kerja</label><select id="f-team" class="select" style="width:100%">${tOpts}</select></div>
-        <div><label class="field-label">Status</label><select id="f-status" class="select" style="width:100%">${sOpts}</select></div>
-        <div><label class="field-label">Target Periode (${esc(item.satuan)})</label><input id="f-tgt" oninput="recalcRapkPreview()" class="input tabular" style="width:100%" type="number" step="0.1" value="${item.targetPeriode}"/></div>
-        <div><label class="field-label">Realisasi s.d. Bulan Ini</label><input id="f-real" oninput="recalcRapkPreview()" class="input tabular" style="width:100%" type="number" step="0.1" value="${item.realisasi}"/></div>
+        <div><label class="field-label">Target Tahun 2026 (${esc(item.satuan)})</label><input id="f-tgt-tahun" class="input tabular" style="width:100%" type="number" step="0.01" value="${tgtTahun}"/></div>
+        <div><label class="field-label">Target ${mCode} (${mName}) (${esc(item.satuan)})</label><input id="f-tgt" oninput="recalcRapkPreview()" class="input tabular" style="width:100%" type="number" step="0.01" placeholder="Kosong jika target akhir tahun" value="${tgtBulan === null || tgtBulan === undefined ? '' : tgtBulan}"/></div>
+        <div><label class="field-label">Realisasi s.d. Bulan Ini</label><input id="f-real" oninput="recalcRapkPreview()" class="input tabular" style="width:100%" type="number" step="0.01" value="${item.realisasi}"/></div>
       </div>
       <div id="rapk-formula-meter" class="formula-meter"></div>
       <div><label class="field-label">Tautan Bukti Dukung</label><input id="f-url" class="input" style="width:100%" value="${esc(item.buktiUrl)}"/></div>
       <div><label class="field-label">Analisis Kendala / Deviasi</label><textarea id="f-kendala" class="textarea" rows="2">${esc(item.kendala)}</textarea></div>
-      <div><label class="field-label">Rencana Tindak Lanjut (RTL)</label><textarea id="f-rtl" class="textarea" rows="2">${esc(item.rtl)}</textarea></div>
       <div><label class="field-label">Catatan Perencana</label><textarea id="f-rev" class="textarea" rows="2">${esc(item.catatanReviewer)}</textarea></div>
-    `, btns('saveRapk'));
+    `, `<button class="btn" onclick="closeModal()">Batal</button><button class="btn btn-primary" onclick="saveRapk('${item.id}', null, event)">Simpan Perubahan</button>`);
     recalcRapkPreview();
   }
 }
@@ -3881,10 +4079,23 @@ function saveRhpk(id, st, evt) {
 }
 function saveRapk(id, st, evt) {
   const x = state.rapk.find(i => i.id === id); if (!x) return;
-  x.teamId = document.getElementById('f-team').value; x.status = st || document.getElementById('f-status').value;
-  x.targetPeriode = Number(document.getElementById('f-tgt').value) || 0; x.realisasi = Number(document.getElementById('f-real').value) || 0;
+  const mIdx = getPeriodMonthIdx();
+  x.teamId = document.getElementById('f-team').value;
+  const stEl = document.getElementById('f-status');
+  if (st) x.status = st; else if (stEl) x.status = stEl.value;
+  const tgtThEl = document.getElementById('f-tgt-tahun');
+  if (tgtThEl && tgtThEl.value !== '') { x.targetTahun = Number(tgtThEl.value) || 0; x._customTargets = true; }
+  const rawBul = document.getElementById('f-tgt').value.trim();
+  if (!Array.isArray(x.targetBulanan) || x.targetBulanan.length !== 12) {
+    x.targetBulanan = RAPK_2026_TARGETS[x.id] ? [...RAPK_2026_TARGETS[x.id].bulanan] : Array(12).fill(x.targetTahun ?? 0);
+  }
+  x.targetBulanan[mIdx] = rawBul === '' ? null : (Number(rawBul) || 0);
+  x.targetPeriode = x.targetBulanan[mIdx] ?? x.targetTahun ?? 0;
+  x.realisasi = Number(document.getElementById('f-real').value) || 0;
   x.buktiUrl = document.getElementById('f-url').value.trim(); x.kendala = document.getElementById('f-kendala').value.trim();
-  x.rtl = document.getElementById('f-rtl').value.trim(); x.catatanReviewer = document.getElementById('f-rev').value.trim(); x.updatedAt = nowStamp();
+  const rtlEl = document.getElementById('f-rtl');
+  if (rtlEl) x.rtl = rtlEl.value.trim();
+  x.catatanReviewer = document.getElementById('f-rev').value.trim(); x.updatedAt = nowStamp();
   if (st === 'terverifikasi' && evt) triggerBurst(evt.clientX, evt.clientY);
   addLog(state.role === 'perencana' ? 'Wilda Hasanah, S.A.P. (Perencana)' : getTeam(x.teamId).pic, `Update ${x.kode}`);
   saveState(); closeModal(); showToast(`RAPK ${x.kode} disimpan.`); render();
@@ -3949,10 +4160,13 @@ function openEditLinkModal(linkId) {
         <option value="caput" ${lk.category === 'caput' ? 'selected' : ''}>Capaian Output</option>
         <option value="rhpk" ${lk.category === 'rhpk' ? 'selected' : ''}>Kertas Kerja RHPK</option>
         <option value="rapk" ${lk.category === 'rapk' ? 'selected' : ''}>Capaian RAPK</option>
+        <option value="lkj_interim" ${lk.category === 'lkj_interim' ? 'selected' : ''}>Laporan Kinerja Interim</option>
+        <option value="eval_internal" ${lk.category === 'eval_internal' ? 'selected' : ''}>Laporan Evaluasi Internal</option>
         <option value="lainnya" ${lk.category === 'lainnya' ? 'selected' : ''}>Lainnya</option>
       </select></div>
       <div><label class="field-label">Ikon</label><select id="l-icon" class="select" style="width:100%">
         <option value="sheets" ${lk.iconType === 'sheets' ? 'selected' : ''}>Google Sheets</option>
+        <option value="docs" ${lk.iconType === 'docs' ? 'selected' : ''}>Google Docs</option>
         <option value="drive" ${lk.iconType === 'drive' ? 'selected' : ''}>Google Drive</option>
         <option value="web" ${lk.iconType === 'web' ? 'selected' : ''}>Portal Web</option>
       </select></div>
@@ -3970,6 +4184,7 @@ function savePortalLink(linkId) {
   if (!title || !url) return showToast('Nama tautan dan URL wajib diisi.', 'warning');
   const styleMap = {
     sheets: { grad: 'linear-gradient(135deg,#008E46,#00A651)', accent: '#00A651' },
+    docs:   { grad: 'linear-gradient(135deg,#00529B,#00A651)', accent: '#0066B3' },
     drive:  { grad: 'linear-gradient(135deg,#003B73,#0066B3)', accent: '#004B8D' },
     web:    { grad: 'linear-gradient(135deg,#002A54,#004B8D)', accent: '#003B73' }
   };
@@ -4036,13 +4251,328 @@ function resetDemo() { state = createDefaultData(); saveState(); showToast('Data
 // =============================================================================
 // MASTER RENDER
 // =============================================================================
+
+// =============================================================================
+// LAPORAN KINERJA INTERIM (TRIWULANAN / SEMESTERAN)
+// =============================================================================
+function setLkjQuarter(q) {
+  state.lkjQuarter = q;
+  saveState();
+  render();
+}
+
+function renderLkjInterim() {
+  const s = calcStats();
+  const list = state.lkjInterim || [];
+  const valid = list.filter(x => x.status === 'terverifikasi').length;
+  const pct = list.length ? Math.round((valid / list.length) * 100) : 0;
+  const quarters = ['Triwulan I 2026', 'Triwulan II / Semester I 2026', 'Triwulan III 2026', 'Triwulan IV 2026'];
+
+  return `
+    <div class="animate-3d" style="display:flex; flex-direction:column; gap:16px;">
+      ${renderCategoryLinkBanner('lkj_interim')}
+      <section class="grid-4">
+        <div class="card card-pad">
+          <div style="font-size:11.5px; color:var(--text-muted); font-weight:600;">Progres LKj Interim</div>
+          <div class="kpi-val tabular" style="color:#4ade80;">${pct}%</div>
+          <div style="font-size:12px; color:var(--text-muted); margin-top:4px;">${valid} dari ${list.length} komponen tuntas</div>
+        </div>
+        <div class="card card-pad">
+          <div style="font-size:11.5px; color:var(--text-muted); font-weight:600;">Sinkron Capaian 24 IKU</div>
+          <div class="kpi-val tabular" style="color:#38bdf8;">${s.avgRapk.toFixed(1)}%</div>
+          <div style="font-size:12px; color:var(--text-muted); margin-top:4px;">${s.rapkValid}/${s.rapkTotal} IKU RAPK terverifikasi</div>
+        </div>
+        <div class="card card-pad">
+          <div style="font-size:11.5px; color:var(--text-muted); font-weight:600;">Sinkron Capaian Output</div>
+          <div class="kpi-val tabular" style="color:#2dd4bf;">${s.avgPcro.toFixed(1)}%</div>
+          <div style="font-size:12px; color:var(--text-muted); margin-top:4px;">${s.caputValid}/${s.caputTotal} RO Valid · Rata-rata PCRO</div>
+        </div>
+        <div class="card card-pad">
+          <div style="font-size:11.5px; color:var(--text-muted); font-weight:600;">Periode LKj Interim</div>
+          <div style="margin-top:8px;">
+            <select class="select" style="width:100%;" onchange="setLkjQuarter(this.value)">
+              ${quarters.map(q => `<option value="${esc(q)}" ${q === state.lkjQuarter ? 'selected' : ''}>${esc(q)}</option>`).join('')}
+            </select>
+          </div>
+          <div style="font-size:11px; color:var(--text-muted); margin-top:6px;">Loka POM di Kabupaten Sambas</div>
+        </div>
+      </section>
+
+      <section class="card" style="overflow:hidden;">
+        <div class="card-header" style="background:linear-gradient(90deg, rgba(0,75,141,0.14), rgba(0,166,81,0.12));">
+          <div>
+            <h2 class="card-title">Daftar Komponen Laporan Kinerja Interim (${esc(state.lkjQuarter)})</h2>
+            <p class="card-sub">Koordinasi penyusunan bab, data dukung IKU/RO, hingga reviu Kepala Loka POM di Kabupaten Sambas</p>
+          </div>
+          <div class="no-print" style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-sm btn-primary" onclick="openLkjModal(null)">+ Tambah Komponen</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Bagian</th><th>Komponen Laporan Kinerja Interim</th><th>Penanggung Jawab</th><th>Target</th><th>Status</th><th class="text-right no-print">Aksi</th></tr>
+            </thead>
+            <tbody>
+              ${list.map(item => `
+                <tr>
+                  <td><span class="badge" style="background:rgba(56,189,248,0.14); color:#38bdf8;">${esc(item.bab)}</span></td>
+                  <td>
+                    <div style="font-weight:700; font-size:12.5px;">${esc(item.judul)}</div>
+                    ${item.catatan ? `<div style="font-size:11.5px; color:var(--text-muted); margin-top:2px;">${esc(item.catatan)}</div>` : ''}
+                  </td>
+                  <td>
+                    <div style="display:flex; align-items:center; gap:8px;">
+                      ${renderAvatar(item.pic, 28, item.teamId || 'nazmul', false)}
+                      <span style="font-size:12px; font-weight:600;">${esc(item.pic)}</span>
+                    </div>
+                  </td>
+                  <td class="tabular" style="font-size:12px; color:var(--text-muted);">${esc(item.target || '-')}</td>
+                  <td>${badge(item.status)}</td>
+                  <td class="text-right no-print" style="white-space:nowrap;">
+                    ${item.link ? `<a class="btn btn-sm" href="${esc(item.link)}" target="_blank" rel="noopener">Draf ↗</a> ` : ''}
+                    <button class="btn btn-sm btn-primary" onclick="openLkjModal('${item.id}')">Periksa / Ubah</button>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>`;
+}
+
+function openLkjModal(id) {
+  const isNew = !id;
+  const item = isNew
+    ? { id: 'lkj-' + Date.now(), bab: 'Bab Tambahan', judul: '', pic: 'Wilda Hasanah, S.A.P.', teamId: 'nazmul', target: 'Tgl 20', status: 'proses', link: OFFICIAL_URLS.lkj, catatan: '' }
+    : (state.lkjInterim || []).find(x => x.id === id);
+  if (!item) return;
+
+  const body = `
+    <div class="grid-2">
+      <div><label class="field-label">Bagian / Bab</label><input id="lkj-bab" class="input" style="width:100%;" value="${esc(item.bab)}" placeholder="Contoh: Bab III" /></div>
+      <div><label class="field-label">Target Tanggal</label><input id="lkj-target" class="input" style="width:100%;" value="${esc(item.target)}" placeholder="Contoh: Tgl 15" /></div>
+    </div>
+    <div><label class="field-label">Nama Komponen Laporan</label><input id="lkj-judul" class="input" style="width:100%;" value="${esc(item.judul)}" placeholder="Judul bagian atau data dukung LKj Interim" /></div>
+    <div class="grid-2">
+      <div><label class="field-label">Penanggung Jawab (PIC)</label><input id="lkj-pic" class="input" style="width:100%;" value="${esc(item.pic)}" /></div>
+      <div>
+        <label class="field-label">Status Penyelesaian</label>
+        <select id="lkj-status" class="select" style="width:100%;">
+          ${Object.entries(STATUS_META).map(([k, v]) => `<option value="${k}" ${item.status === k ? 'selected' : ''}>${v.label}</option>`).join('')}
+        </select>
+      </div>
+    </div>
+    <div><label class="field-label">Tautan Draf / Google Docs / Drive (Opsional)</label><input id="lkj-link" class="input" style="width:100%;" value="${esc(item.link || '')}" placeholder="https://docs.google.com/..." /></div>
+    <div><label class="field-label">Catatan Progres / Reviu</label><textarea id="lkj-catatan" class="textarea" rows="3">${esc(item.catatan || '')}</textarea></div>
+  `;
+  const footer = `
+    ${!isNew ? `<button class="btn btn-danger-soft" style="margin-right:auto;" onclick="deleteLkjItem('${item.id}')">Hapus</button>` : ''}
+    <button class="btn" onclick="closeModal()">Batal</button>
+    <button class="btn btn-primary" onclick="saveLkjItem('${isNew ? '' : item.id}')">Simpan Perubahan</button>
+  `;
+  openModal(isNew ? 'Tambah Komponen LKj Interim' : `Periksa Komponen · ${item.bab}`, state.lkjQuarter, body, footer);
+}
+
+function saveLkjItem(id) {
+  const bab = document.getElementById('lkj-bab').value.trim() || 'Komponen';
+  const judul = document.getElementById('lkj-judul').value.trim();
+  const pic = document.getElementById('lkj-pic').value.trim() || 'Wilda Hasanah, S.A.P.';
+  const target = document.getElementById('lkj-target').value.trim();
+  const status = document.getElementById('lkj-status').value;
+  const link = document.getElementById('lkj-link').value.trim();
+  const catatan = document.getElementById('lkj-catatan').value.trim();
+  if (!judul) return showToast('Nama komponen laporan wajib diisi.', 'warning');
+
+  if (!Array.isArray(state.lkjInterim)) state.lkjInterim = createDefaultLkjInterim();
+  if (id) {
+    const idx = state.lkjInterim.findIndex(x => x.id === id);
+    if (idx >= 0) state.lkjInterim[idx] = { ...state.lkjInterim[idx], bab, judul, pic, target, status, link, catatan };
+  } else {
+    state.lkjInterim.push({ id: 'lkj-' + Date.now(), bab, judul, pic, teamId: 'nazmul', target, status, link, catatan });
+  }
+  addLog('Wilda Hasanah, S.A.P.', `Memperbarui Laporan Kinerja Interim (${bab}: ${STATUS_META[status]?.label || status})`);
+  saveState(); closeModal(); showToast('Komponen Laporan Kinerja Interim disimpan.'); render();
+}
+
+function deleteLkjItem(id) {
+  state.lkjInterim = (state.lkjInterim || []).filter(x => x.id !== id);
+  saveState(); closeModal(); showToast('Komponen dihapus.', 'info'); render();
+}
+
+// =============================================================================
+// LAPORAN EVALUASI INTERNAL (AKIP / SAKIP, MR, CAPA & ZONA INTEGRITAS)
+// =============================================================================
+function setEvalCycle(c) {
+  state.evalCycle = c;
+  saveState();
+  render();
+}
+
+function getAkipPredikat(score) {
+  if (score >= 90) return { label: 'AA (Sangat Memuaskan)', color: '#4ade80' };
+  if (score >= 80) return { label: 'A (Memuaskan)', color: '#4ade80' };
+  if (score >= 70) return { label: 'BB (Sangat Baik)', color: '#38bdf8' };
+  if (score >= 60) return { label: 'B (Baik)', color: '#fbbf24' };
+  return { label: 'CC (Cukup)', color: '#f87171' };
+}
+
+function renderEvalInternal() {
+  const list = state.evalInternal || [];
+  const valid = list.filter(x => x.status === 'terverifikasi').length;
+  const pct = list.length ? Math.round((valid / list.length) * 100) : 0;
+  const totalSkor = list.reduce((acc, x) => acc + (Number(x.skor) || 0), 0);
+  const totalBobot = list.reduce((acc, x) => acc + (Number(x.bobot) || 0), 0);
+  const normSkor = totalBobot > 0 ? Math.min(100, (totalSkor / totalBobot) * 100) : 0;
+  const pred = getAkipPredikat(normSkor);
+  const openCount = list.filter(x => x.status !== 'terverifikasi').length;
+  const cycles = ['Evaluasi Triwulan I 2026', 'Evaluasi Semester I 2026', 'Evaluasi Triwulan III 2026', 'Evaluasi Semester II 2026'];
+
+  return `
+    <div class="animate-3d" style="display:flex; flex-direction:column; gap:16px;">
+      ${renderCategoryLinkBanner('eval_internal')}
+      <section class="grid-4">
+        <div class="card card-pad">
+          <div style="font-size:11.5px; color:var(--text-muted); font-weight:600;">Progres Evaluasi Internal</div>
+          <div class="kpi-val tabular" style="color:#4ade80;">${pct}%</div>
+          <div style="font-size:12px; color:var(--text-muted); margin-top:4px;">${valid} dari ${list.length} area tuntas</div>
+        </div>
+        <div class="card card-pad">
+          <div style="font-size:11.5px; color:var(--text-muted); font-weight:600;">Skor Mandiri AKIP / Internal</div>
+          <div class="kpi-val tabular" style="color:${pred.color};">${normSkor.toFixed(1)}</div>
+          <div style="font-size:12px; color:${pred.color}; font-weight:700; margin-top:4px;">Predikat ${pred.label}</div>
+        </div>
+        <div class="card card-pad">
+          <div style="font-size:11.5px; color:var(--text-muted); font-weight:600;">Area Perlu Tindak Lanjut</div>
+          <div class="kpi-val tabular" style="color:${openCount ? '#fbbf24' : '#4ade80'};">${openCount}</div>
+          <div style="font-size:12px; color:var(--text-muted); margin-top:4px;">${openCount ? 'Menunggu bukti / verifikasi' : 'Seluruh evaluasi selesai'}</div>
+        </div>
+        <div class="card card-pad">
+          <div style="font-size:11.5px; color:var(--text-muted); font-weight:600;">Siklus Evaluasi</div>
+          <div style="margin-top:8px;">
+            <select class="select" style="width:100%;" onchange="setEvalCycle(this.value)">
+              ${cycles.map(c => `<option value="${esc(c)}" ${c === state.evalCycle ? 'selected' : ''}>${esc(c)}</option>`).join('')}
+            </select>
+          </div>
+          <div style="font-size:11px; color:var(--text-muted); margin-top:6px;">AKIP · MR · CAPA · Zona Integritas</div>
+        </div>
+      </section>
+
+      <section class="card" style="overflow:hidden;">
+        <div class="card-header" style="background:linear-gradient(90deg, rgba(0,75,141,0.14), rgba(0,166,81,0.12));">
+          <div>
+            <h2 class="card-title">Kertas Kerja Laporan Evaluasi Internal (${esc(state.evalCycle)})</h2>
+            <p class="card-sub">Penilaian mandiri AKIP/SAKIP, Manajemen Risiko, Audit Silang CAPA &amp; LKE Zona Integritas</p>
+          </div>
+          <div class="no-print" style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-sm btn-primary" onclick="openEvalModal(null)">+ Tambah Area Evaluasi</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Kode</th><th>Area &amp; Catatan Evaluasi Internal</th><th>PIC</th><th>Skor / Bobot</th><th>Status</th><th class="text-right no-print">Aksi</th></tr>
+            </thead>
+            <tbody>
+              ${list.map(item => `
+                <tr>
+                  <td><span class="badge mono" style="background:rgba(0,196,98,0.14); color:#4ade80;">${esc(item.kode)}</span></td>
+                  <td>
+                    <div style="font-weight:700; font-size:12.5px;">${esc(item.area)}</div>
+                    ${item.temuan ? `<div style="font-size:11.5px; color:var(--text-muted); margin-top:2px;">${esc(item.temuan)}</div>` : ''}
+                  </td>
+                  <td>
+                    <div style="display:flex; align-items:center; gap:8px;">
+                      ${renderAvatar(item.pic, 28, item.teamId || 'nazmul', false)}
+                      <span style="font-size:12px; font-weight:600;">${esc(item.pic)}</span>
+                    </div>
+                  </td>
+                  <td class="tabular" style="font-size:12.5px; font-weight:800; color:#38bdf8;">${Number(item.skor).toFixed(1)} <span style="font-weight:500; color:var(--text-muted);">/ ${item.bobot}</span></td>
+                  <td>${badge(item.status)}</td>
+                  <td class="text-right no-print" style="white-space:nowrap;">
+                    ${item.link ? `<a class="btn btn-sm" href="${esc(item.link)}" target="_blank" rel="noopener">LKE ↗</a> ` : ''}
+                    <button class="btn btn-sm btn-primary" onclick="openEvalModal('${item.id}')">Periksa / Nilai</button>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>`;
+}
+
+function openEvalModal(id) {
+  const isNew = !id;
+  const item = isNew
+    ? { id: 'ev-' + Date.now(), kode: 'EV-0' + ((state.evalInternal || []).length + 1), area: '', pic: 'Wilda Hasanah, S.A.P.', teamId: 'nazmul', bobot: 10, skor: 8.0, status: 'proses', link: OFFICIAL_URLS.eval, temuan: '' }
+    : (state.evalInternal || []).find(x => x.id === id);
+  if (!item) return;
+
+  const body = `
+    <div class="grid-2">
+      <div><label class="field-label">Kode Area</label><input id="ev-kode" class="input" style="width:100%;" value="${esc(item.kode)}" /></div>
+      <div><label class="field-label">PIC Evaluasi</label><input id="ev-pic" class="input" style="width:100%;" value="${esc(item.pic)}" /></div>
+    </div>
+    <div><label class="field-label">Nama Area Evaluasi Internal</label><input id="ev-area" class="input" style="width:100%;" value="${esc(item.area)}" placeholder="Contoh: Evaluasi Akuntabilitas Kinerja" /></div>
+    <div class="grid-2">
+      <div><label class="field-label">Skor Capaian</label><input id="ev-skor" type="number" step="0.1" class="input" style="width:100%;" value="${item.skor}" /></div>
+      <div><label class="field-label">Bobot Maksimal</label><input id="ev-bobot" type="number" step="1" class="input" style="width:100%;" value="${item.bobot}" /></div>
+    </div>
+    <div>
+      <label class="field-label">Status Evaluasi</label>
+      <select id="ev-status" class="select" style="width:100%;">
+        ${Object.entries(STATUS_META).map(([k, v]) => `<option value="${k}" ${item.status === k ? 'selected' : ''}>${v.label}</option>`).join('')}
+      </select>
+    </div>
+    <div><label class="field-label">Tautan LKE / Kertas Kerja Evaluasi (Opsional)</label><input id="ev-link" class="input" style="width:100%;" value="${esc(item.link || '')}" placeholder="https://docs.google.com/..." /></div>
+    <div><label class="field-label">Temuan / Rekomendasi &amp; Tindak Lanjut</label><textarea id="ev-temuan" class="textarea" rows="3">${esc(item.temuan || '')}</textarea></div>
+  `;
+  const footer = `
+    ${!isNew ? `<button class="btn btn-danger-soft" style="margin-right:auto;" onclick="deleteEvalItem('${item.id}')">Hapus</button>` : ''}
+    <button class="btn" onclick="closeModal()">Batal</button>
+    <button class="btn btn-primary" onclick="saveEvalItem('${isNew ? '' : item.id}')">Simpan Evaluasi</button>
+  `;
+  openModal(isNew ? 'Tambah Area Evaluasi Internal' : `Evaluasi Internal · ${item.kode}`, state.evalCycle, body, footer);
+}
+
+function saveEvalItem(id) {
+  const kode = document.getElementById('ev-kode').value.trim() || 'EV';
+  const area = document.getElementById('ev-area').value.trim();
+  const pic = document.getElementById('ev-pic').value.trim() || 'Wilda Hasanah, S.A.P.';
+  const skor = parseFloat(document.getElementById('ev-skor').value) || 0;
+  const bobot = parseFloat(document.getElementById('ev-bobot').value) || 10;
+  const status = document.getElementById('ev-status').value;
+  const link = document.getElementById('ev-link').value.trim();
+  const temuan = document.getElementById('ev-temuan').value.trim();
+  if (!area) return showToast('Nama area evaluasi wajib diisi.', 'warning');
+
+  if (!Array.isArray(state.evalInternal)) state.evalInternal = createDefaultEvalInternal();
+  if (id) {
+    const idx = state.evalInternal.findIndex(x => x.id === id);
+    if (idx >= 0) state.evalInternal[idx] = { ...state.evalInternal[idx], kode, area, pic, skor, bobot, status, link, temuan };
+  } else {
+    state.evalInternal.push({ id: 'ev-' + Date.now(), kode, area, pic, teamId: 'nazmul', skor, bobot, status, link, temuan });
+  }
+  addLog('Wilda Hasanah, S.A.P.', `Memperbarui Laporan Evaluasi Internal (${kode}: skor ${skor}/${bobot})`);
+  saveState(); closeModal(); showToast('Data Laporan Evaluasi Internal disimpan.'); render();
+}
+
+function deleteEvalItem(id) {
+  state.evalInternal = (state.evalInternal || []).filter(x => x.id !== id);
+  saveState(); closeModal(); showToast('Area evaluasi dihapus.', 'info'); render();
+}
+
 function renderMain() {
   const el = document.getElementById('main-content');
   if (!el) return;
   if (state.activeTab === 'overview') el.innerHTML = renderOverview();
   if (state.activeTab === 'caput')    el.innerHTML = renderCaput();
   if (state.activeTab === 'rhpk')     el.innerHTML = renderRhpk();
-  if (state.activeTab === 'rapk')     el.innerHTML = renderRapk();
+  if (state.activeTab === 'rapk')          el.innerHTML = renderRapk();
+  if (state.activeTab === 'lkj_interim')   el.innerHTML = renderLkjInterim();
+  if (state.activeTab === 'eval_internal') el.innerHTML = renderEvalInternal();
   if (state.activeTab === 'whatsapp') el.innerHTML = renderWhatsapp();
   if (state.activeTab === 'settings') el.innerHTML = renderSettings();
   requestAnimationFrame(() => {
