@@ -7602,13 +7602,25 @@ html[data-lg-classic] .v4-ui{display:none!important}
 .v4-home .v4-quick button:hover{transform:translateY(-2px);box-shadow:0 6px 15px #12345412}
 }
 }
+
+html:not([data-lg-classic])[data-lg-page=overview]:has(.v4-assistant) .topbar .robot-fab{display:none!important}
+.v4-home .v4-work{grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr)}
+.v4-home .v4-assistant{display:flex;align-items:center;gap:clamp(14px,2vw,30px);padding:20px 5%;border-radius:16px;border:1px solid var(--border);background:radial-gradient(ellipse 54% 112% at 15% 48%,#42b9db30,transparent),var(--surface);box-shadow:var(--shadow-sm);overflow:hidden}
+.v4-home .v4-assistant:hover{border-color:var(--accent-blue)}
+.v4-figure{position:relative;display:grid;place-items:center;width:35%;max-width:210px;flex-shrink:0;isolation:isolate}
+.v4-figure:before{content:'';position:absolute;inset:6%;border:1px solid #3cb7c745;border-radius:50%;box-shadow:0 0 0 11px #3cb7c710,0 0 0 23px #3cb7c70a;z-index:-1}
+.v4-figure img{width:100%;height:auto;filter:drop-shadow(0 8px 9px #10345927)}
+.v4-intro{display:grid;gap:10px;text-align:left;font-size:14px;line-height:1.55;color:var(--text-muted);max-width:295px}
+.v4-intro strong{font-size:clamp(20px,1.7vw,26px);line-height:1.2;color:var(--text);letter-spacing:-.03em}
+.v4-intro b{background:#135487;color:white;padding:10px 16px;border-radius:10px;width:fit-content;font-size:13px;margin-top:6px}
+.v4-assistant:hover b{background:#086d79}
+@media(max-width:880px){.v4-home .v4-work{grid-template-columns:minmax(0,1fr)}.v4-figure{max-width:155px}}
+@media(max-width:510px){.v4-intro{font-size:13px;gap:7px}.v4-intro strong{font-size:18px}.v4-intro b{padding:8px 12px}.v4-home .v4-assistant{padding:18px 12px;gap:12px}.v4-figure{width:32%}}
 </style>
 <script id="lunggi-4-visual">
 (()=>{
 const main=document.querySelector('#main-content'),root=document.documentElement;
 let open='',period='';
-const names=['Capaian Output','Kertas Kerja RHPK','Capaian RAPK','LKj Interim','Evaluasi Internal','Arsip Dokumen'];
-const colors=['#55aafa,#1e62ad','#37bfb5,#007e76','#a298fa,#6454bb','#f3ba5a,#bf711e','#57c695,#168161','#64bce3,#226790'];
 function paint(){
  if(root.hasAttribute('data-lg-classic'))return;
  const home=main.querySelector('.lg-home.lx');
@@ -7626,15 +7638,13 @@ function paint(){
  const info=make('aside','v4-info');
  const head=make('h2','','Pengingat');
  head.prepend(icon(4));info.append(head);
- const work=make('div','v4-work v4-ui'),access=make('section',''),quick=make('div','v4-quick');
- access.append(make('h2','','Akses cepat'),quick);work.append(access,info);home.append(work);
- nav.forEach((item,i)=>{
-  const b=make('button','',names[i]),[a,c]=colors[i].split(',');
-  b.style.setProperty('--a',a);b.style.setProperty('--b',c);b.prepend(icon(i));
-  const route=item.dataset.lgRoute;
-  b.onclick=()=>document.querySelector('#desktop-nav [data-lg-route="'+route+'"]')?.click();
-  quick.append(b)
- });
+ const work=make('div','v4-work v4-ui'),bot=make('button','v4-assistant');
+ const figure=make('span','v4-figure'),picture=make('img','');
+ picture.src=SIMONI_ROBOT_3D_IMG;picture.alt='';figure.append(picture);
+ const copy=make('span','v4-intro');
+ copy.append(make('strong','','Asisten LUNGGI'),make('span','','Lihat ringkasan pelaporan dan tim yang perlu diingatkan.'),make('b','','Buka asisten  →'));
+ bot.append(figure,copy);bot.onclick=()=>openRobotAssistantModal();
+ work.append(bot,info);home.append(work);
  const panels={reports:find('.lg-reports'),analysis:find('.lg-analysis'),calendar:find('.lg-calendar')};
  const control=[];
  function display(key,scroll){
