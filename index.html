@@ -7518,5 +7518,172 @@ new MutationObserver(decorate).observe(root,{attributes:true,attributeFilter:['d
 layout();decorate();
 })();
 </script>
+<!-- LUNGGI 4.0 • Beranda ringkas -->
+<style media="screen">
+html[data-lg-classic] .v4-ui{display:none!important}
+@scope (html:not([data-lg-classic])){
+:scope[data-lg-page=overview] #topbar-status-chip{display:none!important}
+:scope[data-lg-page=overview] .topbar .robot-fab{position:fixed;right:20px;bottom:18px;top:auto;left:auto;border-radius:50%;background:var(--surface);width:48px;height:48px;box-shadow:0 4px 20px #08284233;border:1px solid var(--border)}
+:scope[data-lg-page=overview] .topbar{backdrop-filter:none}
+.v4-home{padding-bottom:54px}
+.v4-home .lg-focus{min-height:176px;padding:23px 28px;background:linear-gradient(110deg,#0b2948 10%,#10466a 67%,#09665e)}
+.v4-home .lg-focus .tenun-cyber-bg{background-size:auto 165%;opacity:.81}
+.v4-home .lg-eyebrow{color:#ffde94;letter-spacing:.08em}
+.v4-home .lg-focus h2{margin:10px 0 0;font-size:clamp(23px,2.1vw,33px)}
+.v4-home .lg-focus-btns{margin-top:19px}
+.v4-home .lg-sync-row{padding:7px 10px;background:#092843d9;font-size:12px;border-radius:12px;gap:10px}
+.v4-home .lg-sync-info span{font-size:12px}
+.v4-home .lg-refresh{font-size:0;padding:0;gap:0;width:34px;height:34px;min-height:34px;justify-content:center}
+.v4-home .lg-sync-info.ok small{display:none}
+.v4-home .lg-sync-info.ok:hover small,.v4-home .lg-sync-row:focus-within small{display:block}
+.v4-home :is(.lg-kpi,.lg-complete){padding:16px 19px;gap:4px;border-radius:15px}
+.v4-home .lg-complete{cursor:pointer}
+.v4-home .lg-panel.lg-complete:hover,.v4-home .v4-quick button:hover{background:var(--lg-hover);border-color:var(--accent-blue-border)}
+.v4-home :is(.lg-kpi-label,.lg-complete h2){font-size:14px;color:var(--text-muted)}
+.v4-home .lg-kpi strong,.v4-home .lg-ring b{font-size:clamp(26px,2.2vw,34px);font-weight:800}
+.v4-home .lg-ring{margin-bottom:4px}
+.v4-home .lg-ring svg{height:33px;width:33px}
+.v4-home .lg-kpi small,.v4-home .lg-pair *{font-size:12px}
+.v4-home .lg-kpi small{line-height:1.45}
+.v4-home .lg-reports,.v4-home .lg-analysis,.v4-home .lg-calendar{order:5;grid-column:1/-1;scroll-margin-top:112px}
+.v4-home :is(.lg-reports,.lg-calendar,.lg-analysis):not(.v4-open){display:none}
+.v4-home .lg-calendar .lg-agenda{min-height:63px}
+.v4-home .v4-work{grid-column:1/-1;order:2;display:grid;grid-template-columns:1.95fr 1fr;gap:var(--lg-gap);align-items:stretch}
+.v4-work h2{font-size:17px}
+.v4-quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+.v4-home .v4-quick button{background:var(--surface);border:1px solid var(--border);border-radius:15px;box-shadow:var(--shadow-sm);padding:15px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-size:13px;font-weight:700;text-align:center;line-height:1.35;min-height:104px}
+.v4-quick svg{width:41px;height:41px;padding:9px;border-radius:13px;color:white;background:linear-gradient(140deg,var(--a),var(--b));box-shadow:inset 1px 2px 2px #ffffff42,inset -1px -3px 3px #0001,0 4px 8px color-mix(in srgb,var(--b) 20%,transparent)}
+.v4-info{display:flex;flex-direction:column;gap:8px;padding:18px 20px;background:var(--surface);border-radius:16px;border:1px solid var(--border);box-shadow:var(--shadow-sm)}
+.v4-info h2{display:flex;align-items:center;gap:8px}
+.v4-info h2 svg{color:var(--accent-gold)}
+.v4-home .v4-info button{display:flex;gap:9px;align-items:center;width:100%;border-top:1px solid var(--border);padding:10px 0;flex:1;font-size:13px;line-height:1.45;font-weight:600}
+.v4-info button:after,.v4-quick button:focus-visible:after{content:'›';font-size:20px;margin-left:auto;color:var(--text-muted)}
+.v4-info button[aria-expanded=true]:after{content:'−'}
+.v4-info button svg{color:var(--accent-blue)}
+.v4-home .v4-info button:hover,.v4-info button[aria-expanded=true]{color:var(--accent-blue)}
+.v4-home .v4-close{font-size:13px;color:var(--accent-blue);font-weight:700;padding:9px 16px;align-self:center}
+.v4-home .lg-reports .lg-record{flex:none}
+.v4-foot{grid-column:1/-1;order:6;display:flex;align-items:center;justify-content:space-between;color:var(--text-muted);font-size:12px;gap:10px}
+.v4-foot b{font-size:11px;letter-spacing:.09em}
+:scope.lx-present .v4-work,:scope.lx-present .v4-close,:scope.lx-present .robot-fab{display:none!important}
+:scope.lx-present .v4-home :is(.lg-reports,.lg-analysis,.lg-calendar){display:flex}
+:scope.lx-present .v4-home .lg-reports{grid-column:span 8}
+:scope.lx-present .v4-home .lg-calendar{grid-column:span 4}
+@media(max-width:1160px){
+.v4-home .v4-work{grid-template-columns:1.65fr 1fr;gap:14px}
+.v4-quick{gap:8px}
+.v4-home .v4-quick button{font-size:12px}
+.v4-home :is(.lg-kpi,.lg-complete){padding:14px}
+}
+@media(max-width:880px){
+.v4-home .v4-work{grid-template-columns:minmax(0,1fr)}
+.v4-home .lg-focus{padding:18px;gap:13px}
+.v4-home .lg-sync-row{align-self:flex-start;padding:4px 9px}
+.v4-home .lg-sync-info{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.v4-home .lg-sync-info small{margin:0}
+:scope.lx-present .v4-home :is(.lg-reports,.lg-calendar){grid-column:1/-1}
+}
+@media(max-width:590px){
+.v4-quick{grid-template-columns:repeat(2,minmax(0,1fr))}
+.v4-home .v4-quick button{min-height:85px;padding:10px 6px;gap:7px}
+.v4-home .lg-focus h2{font-size:21px;max-width:100%}
+.v4-home .lg-eyebrow{font-size:10px;gap:5px}
+.v4-home .lg-focus-btns{margin-top:14px}
+.v4-home .lg-ring svg{width:25px;height:25px}
+.v4-home .v4-foot{font-size:11px;flex-wrap:wrap}
+.v4-home .lg-focus-btns button{min-height:40px}
+.v4-home .lg-pair small{margin-left:3px}
+.v4-home .lg-kpi small,.v4-home .lg-pair *{font-size:11px}
+.v4-home :is(.lg-kpi-label,.lg-complete h2){font-size:13px}
+:scope[data-lg-page=overview] .topbar .robot-fab{right:10px;bottom:10px;width:42px;height:42px}
+}
+@media(prefers-reduced-motion:no-preference){
+.v4-home .v4-quick button{transition:transform .18s,box-shadow .18s}
+.v4-home .v4-quick button:hover{transform:translateY(-2px);box-shadow:0 6px 15px #12345412}
+}
+}
+</style>
+<script id="lunggi-4-visual">
+(()=>{
+const main=document.querySelector('#main-content'),root=document.documentElement;
+let open='',period='';
+const names=['Capaian Output','Kertas Kerja RHPK','Capaian RAPK','LKj Interim','Evaluasi Internal','Arsip Dokumen'];
+const colors=['#55aafa,#1e62ad','#37bfb5,#007e76','#a298fa,#6454bb','#f3ba5a,#bf711e','#57c695,#168161','#64bce3,#226790'];
+function paint(){
+ if(root.hasAttribute('data-lg-classic'))return;
+ const home=main.querySelector('.lg-home.lx');
+ if(!home){open='';return}
+ if(home.classList.contains('v4-home'))return;
+ const find=s=>home.querySelector(s);
+ const nav=[...document.querySelectorAll('#desktop-nav .nav-btn')].slice(1,7);
+ if(nav.length!==6||!find('.lx-team'))return;
+ home.classList.add('v4-home');
+ const selected=find('.lg-period').textContent;
+ if(selected!==period){period=selected;open=''}
+ function make(tag,cls,txt){const node=document.createElement(tag);node.className=cls;if(txt)node.textContent=txt;if(tag==='button')node.type='button';return node}
+ const icon=i=>nav[i].querySelector('.lg-navtxt svg')?.cloneNode(true)||make('span','');
+ const heroText=find('.lg-focus p');
+ const info=make('aside','v4-info');
+ const head=make('h2','','Pengingat');
+ head.prepend(icon(4));info.append(head);
+ const work=make('div','v4-work v4-ui'),access=make('section',''),quick=make('div','v4-quick');
+ access.append(make('h2','','Akses cepat'),quick);work.append(access,info);home.append(work);
+ nav.forEach((item,i)=>{
+  const b=make('button','',names[i]),[a,c]=colors[i].split(',');
+  b.style.setProperty('--a',a);b.style.setProperty('--b',c);b.prepend(icon(i));
+  const route=item.dataset.lgRoute;
+  b.onclick=()=>document.querySelector('#desktop-nav [data-lg-route="'+route+'"]')?.click();
+  quick.append(b)
+ });
+ const panels={reports:find('.lg-reports'),analysis:find('.lg-analysis'),calendar:find('.lg-calendar')};
+ const control=[];
+ function display(key,scroll){
+  open=key;
+  for(const [k,n] of Object.entries(panels))n.classList.toggle('v4-open',k===key);
+  control.forEach(([b,k])=>b.setAttribute('aria-expanded',String(k===key)));
+  if(scroll&&key){panels[key].focus({preventScroll:true});panels[key].scrollIntoView({block:'nearest'})}
+ }
+ function bind(b,key){
+  b.setAttribute('aria-controls','v4-'+key);control.push([b,key]);
+  b.onclick=()=>display(open===key?'':key,true)
+ }
+ for(const [k,n] of Object.entries(panels)){
+  n.id='v4-'+k;n.tabIndex=-1;
+  const close=make('button','v4-close v4-ui','Tutup rincian');
+  close.onclick=()=>{display('',false);control.find(x=>x[1]===k)[0].focus()};
+  n.append(close)
+ }
+ const complete=find('.lg-complete');
+ complete.tabIndex=0;complete.setAttribute('role','button');bind(complete,'reports');
+ complete.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();complete.click()}};
+ find('.lg-complete h2').textContent='Kepatuhan';
+ find('.lg-kpi.caput .lg-kpi-label').textContent='Output';
+ find('.lg-kpi.rapk .lg-kpi-label').textContent='RAPK';
+ find('.lx-team .lg-kpi-label').textContent='RHPK';
+ for(const [key,label] of [['caput','Rata-rata PCRO'],['rapk','Rata-rata capaian IKU']]){
+  const tile=find('.lg-kpi.'+key),note=tile.querySelector('small');
+  tile.title=note.textContent;tile.setAttribute('aria-description',tile.title);note.textContent=label
+ }
+ const rate=find('.lg-record[data-lg-tab="rhpk"] .lg-rate span');
+ find('.lx-team small').textContent=rate.textContent.includes('lembar')?'Lembar terverifikasi':'Tim terverifikasi';
+ const detail=make('p','',heroText.textContent);detail.style.cssText='font-size:13px;padding:0 var(--lg-pad) 12px;color:var(--text-muted)';
+ panels.reports.querySelector('.lg-panel-head').after(detail);heroText.hidden=true;
+ const scope=make('p','',find('.lg-kpi.caput').title+' • '+find('.lg-kpi.rapk').title);
+ scope.style.cssText='font-size:13px;color:var(--text-muted);padding:12px var(--lg-pad) 0';
+ panels.reports.querySelector('.v4-close').before(scope);
+ const total=find('.lg-analysis p').textContent;
+ const missing=[...home.querySelectorAll('.lg-record.wait .lg-name b')].map(e=>e.textContent);
+ const short=missing.length===1?missing[0]+' belum tuntas':missing.length?missing.length+' instrumen belum tuntas':find('.lg-focus h2').textContent;
+ for(const [k,i,label] of [['reports',1,short],['analysis',3,total.startsWith('0 ')?'Analisis LKj tanpa catatan':total.split(' item')[0]+' item perlu dianalisis'],['calendar',5,'Kalender dan tenggat']]){
+  const b=make('button','',label);b.prepend(k==='calendar'?find('.lg-eyebrow svg').cloneNode(true):icon(i));bind(b,k);info.append(b)
+ }
+ const foot=make('footer','v4-foot v4-ui');foot.append(make('b','','LUNGGI 4.0'),make('span','','Merangkai Data, Menenun Kinerja'));home.append(foot);
+ display(open,false)
+}
+new MutationObserver(paint).observe(main,{subtree:true,childList:true});
+new MutationObserver(paint).observe(root,{attributes:true,attributeFilter:['data-lg-classic']});
+paint()
+})();
+</script>
 </body>
 </html>
