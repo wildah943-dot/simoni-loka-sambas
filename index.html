@@ -4126,9 +4126,7 @@ function renderChrome() {
     overview: 0,
     caput: state.caput.filter(x => x.status !== 'terverifikasi').length,
     rhpk:  state.rhpk.filter(x => x.status !== 'terverifikasi').length,
-    rapk:  state.rapk.filter(x => x.status !== 'terverifikasi').length,
-    lkj_interim: (state.lkjInterim || []).filter(x => x.status !== 'terverifikasi').length,
-    eval_internal: (state.evalInternal || []).filter(x => x.status !== 'terverifikasi').length
+    rapk:  state.rapk.filter(x => x.status !== 'terverifikasi').length
   };
 
   document.getElementById('desktop-nav').innerHTML = NAV_ITEMS.map(item => {
