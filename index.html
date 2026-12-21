@@ -2198,7 +2198,7 @@ function ensureStateShape(obj) {
     }
     obj.rapk.forEach(x => {
       const ref = obj.activeYear === 2026 ? RAPK_2026_TARGETS[x.id] : null;
-      if (ref && !x._customTargets) {
+      if (ref && !x._customTargets && !x._sheetPeriod) {
         x.targetTahun = ref.tahun;
         x.targetBulanan = [...ref.bulanan];
         x.targetPeriode = ref.bulanan[mIdx] ?? ref.tahun;
@@ -2362,6 +2362,16 @@ function snapshotCurrentPeriod() {
 }
 
 function saveState(opts = {}) {
+  if(!opts.fromRemote&&auditView?.ref===state&&auditView.period===state.currentPeriod){
+    const v=readAudit();
+    for(const k of auditGroups){
+      const g=v.groups[k];
+      if(g?.rows&&JSON.stringify(g.rows)!==JSON.stringify(state[k])){
+        if(v.frozen)state[k]=copyAudit(g.rows);
+        else {g.error='Ada perubahan lokal • periksa ulang';liveSheetsRuntime.status='partial';liveSheetsRuntime[k+'Ok']=false}
+      }
+    }
+  }
   snapshotCurrentPeriod();
   if (!opts.fromRemote) {
     state.revision = (Number(state.revision) || 1) + 1;
@@ -2390,9 +2400,10 @@ function switchPeriod(newPeriod) {
   } else {
     state.caput = state.caput.map(x => ({ ...x, realisasiVol: 0, pcro: 0, realisasiAnggaran: 0, status: 'belum', updatedAt: '-', kendala: '', catatanReviewer: '' }));
     state.rhpk  = state.rhpk.map(x => ({ ...x, checks: { tabulasi: false, rumus: false, bukti: false, simetris: false }, status: 'belum', updatedAt: '-', liveFilled: 0, liveTotal: (RHPK_INDICATOR_LINKS[x.teamId] || []).length, liveIndicators: [], catatanPic: '', catatanReviewer: '' }));
-    state.rapk  = state.rapk.map(x => ({ ...x, realisasi: 0, status: 'belum', updatedAt: '-', kendala: '', rtl: '', catatanReviewer: '' }));
+    state.rapk  = state.rapk.map(x => ({ ...x, _hasValue:false, realisasi: 0, status: 'belum', updatedAt: '-', kendala: '', rtl: '', catatanReviewer: '' }));
     state.logs  = [{ time: nowStamp().slice(0, 12), actor: 'Sistem LUNGGI', action: `Membuka periode ${newPeriod} — menyinkronkan data langsung dari Google Sheets...` }];
   }
+  restoreGood();liveSheetsRuntime.status="idle";
   saveState();
   render();
   syncAllLiveFromGoogleSheets({ silent: false, reason: 'period-switch' });
@@ -2847,13 +2858,14 @@ async function fetchGvizRows(sheetId, opts = {}, cacheMap = null) {
     params.push(`_ts=${Date.now()}`);
     const csvUrl = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?${params.join('&')}`;
     try {
-      const res = await fetch(csvUrl, { cache: 'no-store' });
+      const res = await fetch(csvUrl, { cache: 'no-store', signal: AbortSignal.timeout(15000) });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const txt = await res.text();
       if (txt.trim().startsWith('<!DOCTYPE') || txt.includes('accounts.google.com')) {
         throw new Error('Spreadsheet privat');
       }
-      return parseDelimitedRows(txt);
+      const rows=csvLive(txt);
+      verifySheet(rows.length>1&&rows[0].length>=4,'CSV tidak dapat dibaca');return rows;
     } catch (_) {
       return await fetchGvizJsonp(sheetId, opts);
     }
@@ -2876,30 +2888,101 @@ function detectCaputMonthCols(headerRow) {
   });
 }
 
-function matchCaputRowForItem(item, parsedRows) {
-  const kode = String(item.kode || '').toUpperCase();
-  const kro = kode.split('.').slice(0, 2).join('.');
-  const groupRows = parsedRows.filter(r => r.kro === kro);
-  if (!groupRows.length) return null;
-
-  if (kro === '3165.QIA') {
-    const sambasRows = groupRows.filter(r => r.descLow.includes('sambas'));
-    if (kode.endsWith('.001') || item.nama.toLowerCase().includes('makanan')) return sambasRows[0] || groupRows[0];
-    return sambasRows[1] || sambasRows[0] || groupRows[0];
-  }
-  if (kro === '3165.QIC') {
-    if (kode.endsWith('.001') || item.nama.toLowerCase().includes('produksi')) {
-      return groupRows.find(r => r.descLow.includes('produksi') && r.descLow.includes('sambas')) || groupRows[0];
-    }
-    return groupRows.find(r => r.descLow.includes('distribusi') && r.descLow.includes('sambas')) || groupRows[0];
-  }
-  if (kro === '6384.EBA') {
-    return groupRows.find(r => r.descLow.includes('perkantoran')) || groupRows[0];
-  }
-  return groupRows.find(r => r.descLow.includes('sambas')) || groupRows[0];
+// Validasi masukan 2026. Tidak menyimpan isi sumber di kode aplikasi.
+const map26={"teams":{"nanda":[[11,"realisasi","1","persentasesampelsediaanfarmasiberisikoyangditindaklanjutisesuaiketentuan",false],[13,"realisasi","3","persentasesampelpanganolahanberisikoyangditindaklanjutisesuaiketentuan",false],[8,"realisasi","6","persentasekeputusanrekomendasihasilpengawasansediaanfarmasidanpanganolahanyangditindaklanjutistakeholder",false],[15,"saranadiperiksaditindaklanjutisesuaiketentuan","8","persentasesaranaproduksipanganolahantermasukirtpyangdiperiksadanditindaklanjutisesuaiketentuan",false],[10,"sardis","9","persentasefasilitasdistribusisediaanfarmasiyangdiperiksadanditindaklanjutisesuaiketentuan",false],[9,"sardis","9","persentasefasilitasdistribusisediaanfarmasiyangdiperiksadanditindaklanjutisesuaiketentuan",false],[15,"sardispo","10","persentasesaranadistribusipanganolahantermasukpirtyangdiperiksasesuaiketentuan",false]],"nazmul":[[10,"sarprodsf","7","persentasesaranaproduksisediaanfarmasiyangdiperiksadanditindaklanjutisesuaiketentuan",false],[9,"realisasi","","nilaipemenuhanlabpengujiansediaanfarmasidanpanganolahanuptsesuaistandarkemampuanlaboratoriumtarget",true],[9,"realisasi","18","persentaseumkmyangdidampingidanmemperolehrekomendasisertifikatcarapembuatanobakosyangbaikdanatauipcppob",false],[67,"realisasi","","persentasepemenuhandokumensakipuptsesuaistandartarget",true],[71,"realisasi","","tingkatefisiensipenggunaananggaranupttarget",true]],"vera":[[13,"realisasi","","tingkatefektivitaskiesediaanfarmasidanpanganolahandiwilayahkerjaupttarget",true],[11,"realisasi","16","jumlahdesapanganaman",false]],"aziz":[[12,"realisasi","5","persentasesampelpirtberisikoyangditindaklanjutisesuaiketentuan",false],[12,"realisasi","5","persentasesampelpirtberisikoyangditindaklanjutisesuaiketentuan",false],[11,"iklansfdanpo","11","persentaseiklansediaanfarmasidanpanganolahanyangdiawasisesuaiketentuan",false],[8,"realisasi","29","persentaselabelproduktembakaudanataurokokelektronikyangdiawasisesuaistandar",false]],"edward":[[20,"keberhasilanperkara","19","persentasekeberhasilanpenyidikankejahatansediaanfarmasidanpanganolahan",false],[17,"realisasi","","persentaselaporananalisiskejahatansediaanfarmasidanpanganolahanyangdiselesaikansesuaistandartarget",true]],"muharlinawati":[[5,"realisasi","","persentasesampelklbkeracunanpanganyangdiujisesuaistandarolehupttarget",true]],"syamsul":[[63,"realisasi","","persentaseimplementasirencanaaksireformasibirokrasidilingkupupttarget",true]]},"cap":{"3165.AEA.001":["sambas","laporananalisiskejahatanobatdanmakanankoordinasisambas"],"3165.BAH.001":["sertifikasisambas","keputusansertifikasilayananpubliksertifikasisambas"],"3165.BDC.001":["lokasambas","masyarakatyangditingkatkanpengetahuannyamelaluikielokasambas"],"3165.BIA.001":["lokasambas","labelproduktembakaudanataurokokelektronikyangdiperiksalokasambas"],"3165.BKB.001":["pemantauanproduk1laporan","laporankoordinasipengawasanobatdanmakananpemantauanproduk"],"3165.BMB.001":["sambas","layananinformasikeamanandanmutuobatdanmakanankomunikasipubliksambas"],"3165.CAB.001":["saranabidangkesehatan24unit","saranapengawasanobatdanmakananperalatanfasilitasperkantoran"],"3165.CAN.001":["lokasambas","perangkatpengolahdatadankomunikasilokasambas"],"3165.PDD.001":["standarisasilembaga1lembaga","laboratoriumpengawasanobatdanmakanansesuaistandarkemampuanlab"],"3165.QCD.U30":["sambas","perkaradibidangpenyidikanobatdanmakanansambas"],"3165.QDC.002":["sambas","fasilitaspelayanankesehatanrspkmklinikdiberikankiefarmakovigilanssambas"],"3165.QDG.001":["sambas","umkmyangdidampingidalampemenuhanstandarolehuptsambas"],"3165.QIA.001":["targetedpemeriksaansambas","sampelmakananyangdiperiksaolehupttargetedsambas"],"3165.QIA.002":["targetedpemeriksaansambas","sampelobatobakosmetiksuplemenkesehatandiperiksatargetedsambas"],"3165.QIC.001":["saranaproduksisambas","saranaproduksiobatdanmakananyangdiperiksaolehuptsambas"],"3165.QIC.004":["saranadistribusisambas","saranadistribusiobatobakosmetikskmakanandiperiksasambas"],"6384.EBA.994":["layananperkantoran1layanan","layananperkantoranlokasambas"]},"rap":{"IKU 01":"persentasesampelsediaanfarmasiberisikoyangditindaklanjutisesuaiketentuan","IKU 02":"persentasefasilitaspelayanankesehatanyangtelahmelaporkanktdeso","IKU 03":"persentasesampelpanganolahanberisikoyangditindaklanjutisesuaiketentuan","IKU 04":"persentasesampelklbkeracunanpanganyangdiujisesuaistandar","IKU 05":"persentasesampelpirtberisikoyangditindaklanjutisesuaiketentuan","IKU 06":"persentasekeputusanrekomendasihasilpengawasansediaanfarmasidanpanganolahanyangditindaklanjutiolehstakeholder","IKU 07":"persentasesaranaproduksisediaanfarmasiyangdiperiksadanditindaklanjutisesuaiketentuan","IKU 08":"persentasesaranaproduksipanganolahanyangdiperiksadanditindaklanjutisesuaiketentuan","IKU 09":"persentasefasilitasdistribusisediaanfarmasiyangdiperiksadanditindaklanjutisesuaiketentuan","IKU 10":"persentasesaranadistribusipanganolahanyangdiperiksadanditindaklanjutisesuaiketentuan","IKU 11":"persentaseiklansediaanfarmasidanpanganolahanyangdiawasisesuaiketentuan","IKU 12":"persentaselabelproduktembakaudanataurokokelektronikyangdiawasisesuaistandar","IKU 13":"persentasepemenuhantargetpengendalianamrdiwilayahupt","IKU 14":"nilaipemenuhanlabpengujiansediaanfarmasidanpanganolahanuptsesuaistandarkemampuanlaboratorium","IKU 15":"persentasekabupatenkotayangdidampingidalampencapaiankabupatenkotapanganaman","IKU 16":"tingkatefektivitaskiesediaanfarmasidanpanganolahandiwilayahkerjaupt","IKU 17":"persentaseumkmyangdidampingidanmemperolehrekomendasisertifikatcarapembuatanobakosyangbaikdanatauipcppobpanganolahan","IKU 18":"persentasekeberhasilanpenyidikankejahatansediaanfarmasidanpanganolahandiupt","IKU 19":"persentaselaporananalisiskejahatansediaanfarmasidanpanganolahanyangdiselesaikansesuaistandar","IKU 20":"indekspelayananpublikupt","IKU 21":"indeksmanajemenrisikouptbpom","IKU 22":"persentaseimplementasirencanaaksireformasibirokrasidilingkupupt","IKU 23":"persentasepemenuhandokumensakipuptsesuaistandar","IKU 24":"tingkatefisiensipenggunaananggaranupt"}};
+const cleanKey=v=>String(v??'').toLowerCase().replace(/[^a-z0-9]/g,'');
+const sameKey=(a,b)=>cleanKey(a)===cleanKey(b);
+function verifySheet(pass,msg){if(!pass)throw new Error(msg)}
+function numberCell(v,name,positive=false){
+ const t=String(v??'').trim();
+ if(!positive&&(!t||t==='-'))return null;
+ const n=parseNumId(t);
+ verifySheet(n!==null&&(!positive||n>0)&&/^[+-]?[0-9]+(?:[.,][0-9]+)?%?$/.test(t),name+' • periksa format angka');
+ return n
+}
+function csvLive(s){
+ const rows=[];let row=[],field='',q=false;
+ for(let i=0;i<s.length;i++){
+  const c=s[i];
+  if(c==='"'){if(q&&s[i+1]==='"'){field+='"';i++}else q=!q}
+  else if(!q&&[',','\r','\n'].includes(c)){
+   row.push(field.trim());field='';
+   if(c!==','){if(row.length>1||row[0])rows.push(row);row=[];if(c==='\r'&&s[i+1]==='\n')i++}
+  }else field+=c
+ }
+ verifySheet(!q,'CSV tidak lengkap');
+ if(row.length||field){row.push(field.trim());rows.push(row)}
+ return rows
+}
+function lockedRows(items,keys,name){
+ verifySheet(items.length===keys.length&&keys.every(k=>items.filter(x=>x.kode===k).length===1),name+' • kode hilang atau ganda')
+}
+const auditGroups=['caput','rapk','rhpk'];
+const auditLabel={caput:'Capaian Output',rapk:'RAPK',rhpk:'RHPK'};
+const auditNow=()=>new Date().toLocaleString('id-ID',{timeZone:'Asia/Jakarta',dateStyle:'short',timeStyle:'short'})+' WIB';
+const copyAudit=x=>JSON.parse(JSON.stringify(x));
+const ledgerKey=(period=state.currentPeriod)=>STORAGE_KEY+':valid3:'+period;
+function ledger(period=state.currentPeriod){
+ try{return JSON.parse(localStorage.getItem(ledgerKey(period)))||{}}catch{return {}}
+}
+function writeLedger(v){
+ try{localStorage.setItem(ledgerKey(),JSON.stringify(v));return true}catch{return false}
+}
+function sourceStamp(s=state){return JSON.stringify([s.activeYear,s.currentPeriod,s.portalLinks.map(x=>x.url),...auditGroups.map(k=>s[k])])}
+function inputId(s=state){return JSON.stringify([s.activeYear,s.currentPeriod,...auditGroups.map(k=>s[k].map(x=>[x.id,x.kode,x.teamId]).sort()),s.portalLinks.filter(l=>['rapk','caput'].includes(l.category)).map(l=>l.url)])}
+let auditRun=0,auditView=null;
+function readAudit(){
+ if(auditView?.period===state.currentPeriod&&auditView.ref===state)return auditView;
+ const l=ledger();
+ return auditView={ref:state,period:state.currentPeriod,groups:l.map===inputId()?l.groups||{}:{},notes:l.notes||[],frozen:!!l.frozen}
+}
+function restoreGood(){
+ const l=ledger();
+ if(l.map!==inputId()||!l.groups)return;
+ for(const k of auditGroups){
+  const saved=l.groups[k];
+  if(saved?.rows&& (l.frozen||JSON.stringify(saved.rows)===JSON.stringify(state[k])||state[k].every(x=>!x.updatedAt||x.updatedAt==='-'||x.updatedAt.startsWith('Live')||x.updatedAt==='Target Akhir Thn')))state[k]=copyAudit(saved.rows)
+ }
+ auditView=null
+}
+function auditMessage(){
+ const v=readAudit();
+ if(v.frozen)return 'Arsip final lokal • '+state.currentPeriod;
+ if(liveSheetsRuntime.inFlight)return 'Sinkronisasi berjalan • salinan sebelumnya';
+ if(v.notes?.length&&auditGroups.every(k=>v.groups[k]?.at&&!v.groups[k].error))return 'Ada selisih • periksa Validasi data • '+state.currentPeriod;
+ const failures=auditGroups.filter(k=>!v.groups[k]?.at||v.groups[k].error);
+ return failures.length?'Belum mutakhir • '+failures.map(k=>auditLabel[k]).join(', '):'Pemeriksaan otomatis • '+state.currentPeriod
+}
+function auditPanel(){
+ const v=readAudit(),l=ledger();
+ return '<details id="audit-details" class="card card-pad"><summary style="cursor:pointer;font-weight:700">Validasi data · '+esc(state.currentPeriod)+'</summary><p class="card-sub">Pemeriksaan otomatis sumber. Terisi tidak membuktikan persetujuan petugas. Tanda — berarti belum ada salinan tervalidasi.</p>'+
+ '<p class="card-sub">Periksa juga kecocokan periode dokumen LKj dan Evaluasi. Empat RO tanpa nama Sambas pada baris sumber (BKB, CAB, PDD, EBA) mengikuti pemetaan semula. Anggaran pada menu Output mengikuti rumus lama, belum dicocokkan dengan sumber keuangan.</p>'+
+ (v.notes||[]).map(x=>'<p style="font-size:13px">'+esc(x)+'</p>').join('')+
+ auditGroups.map(k=>{
+  const g=v.groups[k]||{};
+  return '<details style="margin:12px 0"><summary style="cursor:pointer">'+auditLabel[k]+' · '+esc(g.at||'—')+' · '+esc(g.error||(!g.at?'Belum diperiksa':'Pemetaan sesuai'))+'</summary>'+
+  (g.lines||[]).map(r=>'<p style="font-size:13px;padding:5px 0">'+esc(r)+'</p>').join('')+'</details>'
+ }).join('')+'<p class="card-sub">Arsip dan riwayat hanya berlaku di peramban ini. Penguncian menghentikan sinkronisasi periode ini. Tidak mengunci Google Sheets.</p>'+
+ '<button class="btn" onclick="syncAllLiveFromGoogleSheets()">Periksa ulang</button> '+(state.role==='perencana'?'<button class="btn" onclick="changePeriodLock()">'+(l.frozen?'Buka revisi lokal':'Kunci arsip lokal')+'</button>':'')+
+ '<p class="card-sub">'+(l.history||[]).slice(-8).reverse().map(x=>esc(x)).join('<br>')+'</p></details>'
+}
+function changePeriodLock(){
+ const l=ledger();
+ if(state.role!=='perencana'||liveSheetsRuntime.inFlight)return showToast('Tunggu sinkronisasi selesai.','warning');
+ if(!l.frozen&&(!auditReady()||liveSheetsRuntime.status!=='live'||l.map!==inputId()||auditGroups.some(k=>!l.groups?.[k]?.at||l.groups[k].error||JSON.stringify(l.groups[k].rows)!==JSON.stringify(state[k]))))return showToast('Periksa ulang semua sumber sebelum mengunci.','warning');
+ const reason=l.frozen?prompt('Alasan revisi arsip lokal '+state.currentPeriod):'';
+ if(l.frozen&&!reason?.trim())return;
+ if(!l.frozen&&l.notes?.length&&!confirm('Periksa catatan validasi sebelum menyimpan arsip lokal. Lanjutkan?'))return;
+ if(!l.frozen&&!confirm('Bekukan salinan lokal '+state.currentPeriod+' dan jeda sinkronisasi periode ini?'))return;
+ l.history=l.history||[];
+ l.frozen=!l.frozen;
+ l.history.push(auditNow()+' • '+(l.frozen?'Final lokal':'Revisi lokal • '+reason));
+ if(!l.frozen){l.archive=l.archive||[];l.archive.push({at:auditNow(),groups:l.groups})}
+ if(!writeLedger(l))return showToast('Ruang penyimpanan lokal tidak mencukupi.','warning');
+ auditView=null;render();if(!l.frozen)syncAllLiveFromGoogleSheets({silent:true})
 }
 
-async function syncLiveCaputForMonth(mIdx, yr, cacheMap) {
+async function syncLiveCaputForMonth(mIdx, yr, cacheMap, state, lines) {
   const link = (state.portalLinks || []).find(l => l.category === 'caput' && l.iconType === 'sheets');
   const info = extractGoogleSheetInfo(link ? link.url : OFFICIAL_URLS.caput);
   if (!info) return { ok: false, count: 0 };
@@ -2913,18 +2996,27 @@ async function syncLiveCaputForMonth(mIdx, yr, cacheMap) {
   }
   if (!rows || rows.length < 5) return { ok: false, count: 0 };
 
-  const monthCols = detectCaputMonthCols(rows[0]);
+  lockedRows(state.caput,Object.keys(map26.cap),'RO');
+  const head=rows[0];
+  verifySheet(sameKey(head[0],'KRO')&&sameKey(head[1],'deskripsi')&&sameKey(head[2],'target2026'),'Periksa tahun dan judul CAPUT');
+  const monthCols=MONTH_LIST_ID.map(name=>{
+    const cols=head.map((h,i)=>i>=6&&cleanKey(h).endsWith(name.toLowerCase())&&!/target/i.test(h)?i:-1).filter(i=>i>=0);
+    verifySheet(cols.length===1,'Periksa bulan CAPUT '+name);
+    return cols[0]
+  });
   const mCol = monthCols[mIdx];
+  verifySheet(monthCols.every((v,i)=>v===[6,8,10,13,15,17,20,22,24,27,29,31][i]),'Urutan bulan CAPUT berubah');
   const kendalaColByQ = [12, 12, 12, 19, 19, 19, 26, 26, 26, 33, 33, 33][mIdx] ?? 33;
 
   const parsedRows = [];
-  let curKro = '';
+  let parent='';let curKro = '';
   for (let i = 1; i < rows.length; i++) {
     const r = rows[i];
     if (r[0] && String(r[0]).trim()) curKro = String(r[0]).trim().toUpperCase();
     const desc = String(r[1] || '').trim();
     if (!curKro) continue;
-    parsedRows.push({ kro: curKro, desc, descLow: desc.toLowerCase(), row: r });
+    if(/^sample /i.test(desc))parent=desc;
+    parsedRows.push({kro:curKro,desc,parent,row:r});
   }
 
   const stamp = `Live · ${formatWibClock(new Date()).short.slice(0, 5)} WIB`;
@@ -2932,10 +3024,12 @@ async function syncLiveCaputForMonth(mIdx, yr, cacheMap) {
   let filledCount = 0;
 
   state.caput.forEach(item => {
-    const match = matchCaputRowForItem(item, parsedRows);
-    if (!match) return;
-    const r = match.row;
-    const tgt = parseNumId(r[2]);
+    const [desc,name]=map26.cap[item.kode],kro=item.kode.split('.').slice(0,2).join('.');
+    const candidates=parsedRows.filter(x=>x.kro===kro&&sameKey(x.desc,desc)&&(kro!=='3165.QIA'||(item.kode.endsWith('.001')?/pangan/i:/obat/i).test(x.parent)));
+    verifySheet(candidates.length===1&&sameKey(item.nama,name),item.kode+' • RO/unit tidak cocok');
+    const r=candidates[0].row;
+    verifySheet(r.length>kendalaColByQ&&/kendala/i.test(head[kendalaColByQ]),item.kode+' • struktur kolom berubah');
+    const tgt=numberCell(r[2],item.kode,true);
     if (tgt !== null && tgt > 0) item.targetVol = tgt;
 
     // Hitung realisasi kumulatif akurat s.d. bulan terpilih (Jan..mIdx)
@@ -2946,12 +3040,12 @@ async function syncLiveCaputForMonth(mIdx, yr, cacheMap) {
       const rawCell = cIdx < r.length ? String(r[cIdx] || '').trim() : '';
       if (rawCell !== '') {
         hasAnyUpToMonth = true;
-        const v = parseNumId(rawCell);
+        const v = numberCell(rawCell,item.kode+" "+sheetCol(cIdx));
         if (v !== null) sumVol += v;
       }
     }
     const rawThisMonth = mCol < r.length ? String(r[mCol] || '').trim() : '';
-    const isFilledThisMonth = rawThisMonth !== '';
+    const isFilledThisMonth = numberCell(rawThisMonth,item.kode)!==null;
     if (isFilledThisMonth) filledCount++;
 
     const cleanVol = Number(sumVol.toFixed(item.targetVol <= 2 ? 3 : 2));
@@ -2959,6 +3053,12 @@ async function syncLiveCaputForMonth(mIdx, yr, cacheMap) {
     const pctCalc = item.targetVol > 0 ? Number(((item.realisasiVol / item.targetVol) * 100).toFixed(1)) : 0;
     item.pcro = Math.max(0, pctCalc);
     item.realisasiAnggaran = Math.max(0, Math.min(100, pctCalc));
+    delete item._compare;
+    if(sameKey(head[3],'target '+MONTH_LIST_ID[mIdx])){
+      const rec=parseNumId(r[4]);
+      if(rec!==null&&Math.abs(rec-item.realisasiVol)>.0011)item._compare=item.kode+' · jumlah bulanan '+item.realisasiVol+' / rekap E '+rec;
+    }
+    lines.push(item.kode+' · '+sheetCol(mCol)+' = '+(rawThisMonth||'Kosong')+' · kumulatif '+item.realisasiVol+' / '+item.targetVol+' · PCRO '+item.pcro+'%');
     item.status = isFilledThisMonth ? 'terverifikasi' : 'belum';
     const kendRaw = kendalaColByQ < r.length ? String(r[kendalaColByQ] || '').trim() : '';
     if (kendRaw && kendRaw !== '-') item.kendala = kendRaw;
@@ -2970,7 +3070,7 @@ async function syncLiveCaputForMonth(mIdx, yr, cacheMap) {
   return { ok: updated > 0, count: updated, filled: filledCount, total: state.caput.length };
 }
 
-async function syncLiveRapkForMonth(mIdx, yr, cacheMap) {
+async function syncLiveRapkForMonth(mIdx, yr, cacheMap, state, lines) {
   const link = (state.portalLinks || []).find(l => l.category === 'rapk' && l.iconType === 'sheets');
   const info = extractGoogleSheetInfo(link ? link.url : OFFICIAL_URLS.rapk);
   if (!info) return { ok: false, count: 0 };
@@ -2985,40 +3085,16 @@ async function syncLiveRapkForMonth(mIdx, yr, cacheMap) {
   const isCorrectMonthTab = headerBanner.includes(monthName.toUpperCase());
   const stamp = `Live · ${formatWibClock(new Date()).short.slice(0, 5)} WIB`;
 
-  if (!isCorrectMonthTab) {
-    // Tab bulan ini belum dibuat di Google Sheets -> kosongkan status agar tidak keliru pakai bulan lain!
-    let doneCount = 0;
-    state.rapk.forEach(item => {
-      const tb = getRapkTargetBulan(item, mIdx);
-      const hasMonthTgt = tb !== null && tb !== undefined && Number(tb) > 0;
-      item.targetPeriode = hasMonthTgt ? tb : 0;
-      item.realisasi = 0;
-      item.kendala = '';
-      item.rtl = '';
-      item.status = hasMonthTgt ? 'belum' : 'terverifikasi';
-      item.updatedAt = '-';
-      if (item.status === 'terverifikasi') doneCount++;
-    });
-    return { ok: true, tabMissing: true, note: `Tab ${monthName} belum dibuat di Sheets`, filled: doneCount, total: state.rapk.length };
-  }
-
-  // Petakan baris data IKU (mulai baris 1)
-  const dataRows = rows.slice(1).filter(r => String(r[3] || '').trim().length >= 8);
-  let updated = 0;
-  let filledCount = 0;
-
-  state.rapk.forEach((item, idx) => {
-    // Cocokkan urutan IKU (1..24) atau kemiripan kata kunci nama IKU
-    const words = String(item.nama || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(w => w.length >= 4).slice(0, 4);
-    let r = dataRows[idx];
-    if (!r || !words.slice(0, 2).some(w => String(r[3] || '').toLowerCase().includes(w))) {
-      r = dataRows.find(cand => {
-        const nm = String(cand[3] || '').toLowerCase();
-        return words.length >= 2 && words.filter(w => nm.includes(w)).length >= Math.min(3, words.length);
-      }) || r;
-    }
-    if (!r) return;
-
+  verifySheet(isCorrectMonthTab&&headerBanner.includes('SAMBAS')&&headerBanner.includes(String(yr))&&sameKey(rows[0][4],'target tahun '+yr)&&sameKey(rows[0][5],'target bulanan')&&sameKey(rows[0][6],'realisasi sd '+monthName),'Periksa tab RAPK '+monthName+' '+yr+' • bulan/unit/kolom tidak sesuai');
+  lockedRows(state.rapk,Object.keys(map26.rap),'IKU');
+  const dataRows=rows.slice(1).filter(r=>cleanKey(r[3]).length>=8);
+  verifySheet(dataRows.length===24,'Jumlah IKU pada tab berubah');
+  let updated=0,filledCount=0;
+  state.rapk.forEach(item=>{
+    const found=dataRows.filter(x=>sameKey(x[3],map26.rap[item.kode]));
+    verifySheet(found.length===1&&sameKey(item.nama,map26.rap[item.kode])&&found[0].length>=12,item.kode+' • periksa nama atau duplikasi');
+    const r=found[0];
+    numberCell(r[4],item.kode,true);numberCell(r[5],item.kode);numberCell(r[6],item.kode);
     const tgtThn = parseNumId(r[4]);
     const rawTgtBln = String(r[5] || '').trim();
     const tgtBln = parseNumId(rawTgtBln);
@@ -3032,10 +3108,13 @@ async function syncLiveRapkForMonth(mIdx, yr, cacheMap) {
     if (Array.isArray(item.targetBulanan) && item.targetBulanan.length === 12) {
       item.targetBulanan[mIdx] = hasMonthTgt ? tgtBln : null;
     }
+    item._sheetPeriod=state.currentPeriod;
     item.targetPeriode = hasMonthTgt ? tgtBln : 0;
     item.realisasi = realVal !== null ? realVal : 0;
 
     // Tuntas jika target akhir tahun (tidak ada target bulanan) ATAU realisasi sudah terisi di Google Sheets
+    item._hasValue=realVal!==null;
+    lines.push(item.kode+' · F/G · target '+(rawTgtBln||'—')+' · realisasi '+(rawReal||'—')+' · '+(!hasMonthTgt?'Tanpa target periode':realVal===null?'Belum diisi':'Terisi'));
     const isDone = !hasMonthTgt || realVal !== null;
     item.status = isDone ? 'terverifikasi' : 'belum';
     if (isDone) filledCount++;
@@ -3049,173 +3128,171 @@ async function syncLiveRapkForMonth(mIdx, yr, cacheMap) {
   return { ok: updated > 0, tabMissing: false, note: '', count: updated, filled: filledCount, total: state.rapk.length };
 }
 
-function evaluateRhpkIndicatorRow(rows, monthName, rangeColStr) {
-  if (!rows || rows.length < 2) return { filled: false, val: '' };
-  const mLow = monthName.toLowerCase();
-  const mrow = rows.slice(1).find(r => r.slice(0, 6).some(c => String(c || '').trim().toLowerCase() === mLow));
-  if (!mrow) return { filled: false, val: '' };
-
-  if (rangeColStr) {
-    const c0 = colLetterToIndex(rangeColStr);
-    const hdr = rows[0] || [];
-    let realCol = null, kendCol = null;
-    for (let ci = c0; ci < Math.min(hdr.length, c0 + 6); ci++) {
-      const h = String(hdr[ci] || '').toLowerCase();
-      if (realCol === null && (h.includes('realisasi') || h.includes('% cakupan'))) realCol = ci;
-      if (kendCol === null && h.includes('kendala')) kendCol = ci;
-    }
-    const tval = String(mrow[c0] || '').trim();
-    const rval = realCol !== null ? String(mrow[realCol] || '').trim() : '';
-    const kval = kendCol !== null ? String(mrow[kendCol] || '').trim() : '';
-    const isErr = rval.startsWith('#');
-    const hasNum = Boolean(rval) && !isErr && rval !== '-';
-    const isAnnualFilled = (tval === '-' || tval === '') && (kval.toLowerCase().includes('akhir tahun') || rval === '-');
-    return { filled: hasNum || isAnnualFilled, val: hasNum ? rval : (isAnnualFilled ? 'Akhir Thn' : '') };
+async function syncLiveRhpkForMonth(mIdx,yr,cacheMap,state,lines){
+ const month=MONTH_LIST_ID[mIdx],seen=new Set(),stamp='Live · '+formatWibClock(new Date()).short.slice(0,5)+' WIB';
+ verifySheet(state.rhpk.length===7,'Jumlah tim RHPK berubah');
+ const tasks=state.rhpk.map(async item=>{
+  const id=item.teamId,links=RHPK_INDICATOR_LINKS[id],spec=map26.teams[id];
+  verifySheet(!seen.has(id)&&spec&&links?.length===spec.length,'Pemetaan tim RHPK berubah');seen.add(id);
+  const indicators=await Promise.all(links.map(async(ind,i)=>{
+   const [col,header,code,name,shared]=spec[i],info=extractGoogleSheetInfo(ind.url),m=shared?3:4;
+   const rows=await fetchGvizRows(info.id,shared?{gid:info.gid}:{},cacheMap).catch(()=>{throw new Error(ind.label+' • sumber tidak dapat dibaca')});
+   const h=rows[0]||[];
+   verifySheet(cleanKey(h[m]).startsWith('bulan')&&sameKey(h[col],header)&&(!shared||sameKey(h[col-1],name)),ind.label+' • judul kolom berubah');
+   verifySheet(rows.length>=13&&MONTH_LIST_ID.every(n=>rows.slice(1).some(r=>sameKey(r[m],n))),ind.label+' • bulan tidak lengkap');
+   const matches=rows.slice(1).filter(r=>sameKey(r[m],month)&&String(r[shared?1:0]).trim()==='13C'&&cleanKey(r[shared?2:1]).endsWith('sambas')&&(shared||(String(r[2]).trim()===code&&sameKey(r[3],name))));
+   verifySheet(matches.length===1&&matches[0].length>col,ind.label+' • baris bulan/unit hilang atau ganda');
+   const val=String(matches[0][col]??'').trim(),num=numberCell(val,ind.label);
+   const annual=num===null&&shared&&/akhir tahun/i.test(matches[0][col+1]||'')&&['','-'].includes(matches[0][col-1]);
+   return {label:ind.label,filled:num!==null||annual,val:num!==null?val:annual?'Akhir Thn':'',auditCol:col}
+  }));
+  const filled=indicators.filter(x=>x.filled).length;
+  item.liveIndicators=indicators;item.liveFilled=filled;item.liveTotal=item.indikatorCount=links.length;
+  item.status=filled===links.length?'terverifikasi':filled?'proses':'belum';
+  const inds=links;
+  item.checks = {
+    tabulasi: filled > 0,
+    rumus: filled >= Math.ceil(inds.length / 2),
+    bukti: filled >= inds.length,
+    simetris: filled >= inds.length
+  };
+  item.updatedAt=filled?stamp:'-';
+ });
+ const results=await Promise.allSettled(tasks);
+ const errors=results.filter(r=>r.status==='rejected').map(r=>r.reason.message);
+ verifySheet(!errors.length,errors.join(' • '));
+ for(const x of state.rhpk)for(const i of x.liveIndicators)lines.push(i.label+' · '+sheetCol(i.auditCol)+' · '+(i.val||'Belum diisi'));
+ return {ok:true}
+}
+function sheetCol(n){return n>=26?sheetCol(Math.floor(n/26)-1)+String.fromCharCode(65+n%26):String.fromCharCode(65+n)}
+function reconcile(stage,m,results){
+ const notes=[];
+ const all=results.every(r=>r.status==='fulfilled');
+ if(!all)return ['Pemeriksaan silang tertunda sampai seluruh sumber terbaca.'];
+ const rapk=new Map(stage.rapk.map(x=>[Number(x.kode.slice(-2)),x]));
+ const pairs={nanda:[1,3,6,8,9,null,10],nazmul:[7,14,17,23,24],vera:[16,null],aziz:[5,null,11,12],edward:[18,19],muharlinawati:[4],syamsul:[22]};
+ for(const item of stage.rhpk){
+  item.liveIndicators.forEach((ind,i)=>{
+   const code=pairs[item.teamId][i],a=rapk.get(code);
+   if(!a||(!a._hasValue&&!ind.filled))return;
+   const val=parseNumId(ind.val);
+   if(!a._hasValue||val===null||Math.abs(val-a.realisasi)>.005)notes.push(a.kode+' · '+ind.label+' • RHPK '+(ind.val||'kosong')+' / RAPK '+(a._hasValue?a.realisasi:'kosong'))
+  })
+ }
+ for(const x of stage.caput)if(x._compare)notes.push(x._compare);
+ return notes
+}
+function unavailable(k){
+ const v=readAudit();
+ return !v.groups[k]?.at
+}
+function auditReady(){
+ return !auditGroups.some(unavailable)
+}
+function guardSummary(){
+ if(auditReady())return true;
+ showToast('Ringkasan belum tersedia. Periksa Pengaturan → Validasi data.','warning');
+ return false
+}
+function auditGuard(home){
+ const v=readAudit();
+ if(auditReady())return;
+ for(const k of auditGroups){
+  if(!unavailable(k))continue;
+  const card=home.querySelector(k==='rhpk'?'.lx-team':'.lg-kpi.'+k);
+  if(card){
+   card.querySelector('strong').textContent='—';
+   card.querySelector('small').textContent=v.groups[k]?.error?'Belum tervalidasi':'Memeriksa sumber';
+   card.querySelector('.lg-bars,.lg-track')?.remove()
   }
-
-  // Spreadsheet indikator individual: cari kolom Bulan lalu cek kolom nilai sesudah Target Indikator
-  const mcol = mrow.slice(0, 6).findIndex(c => String(c || '').trim().toLowerCase() === mLow);
-  const startCol = (mcol >= 0 ? mcol : 4) + 2;
-  const vals = mrow.slice(startCol, Math.min(mrow.length, startCol + 8))
-    .map(c => String(c || '').trim())
-    .filter(v => v !== '' && !v.startsWith('#'));
-  return { filled: vals.length > 0, val: vals[0] || '' };
+  const row=home.querySelector('.lg-record[data-lg-tab="'+k+'"]');
+  if(row){
+   row.querySelector('.lg-rate').textContent='—';
+   row.querySelector('.lg-status').textContent='Cek sumber';
+   row.classList.remove('ok','wait')
+  }
+ }
+ home.querySelector('.lg-ring b').textContent='—';
+ home.querySelector('.lg-ring svg')?.remove();
+ home.querySelector('.lg-pair').textContent='Data belum lengkap';
+ home.querySelector('.lg-focus h2').textContent=liveSheetsRuntime.inFlight||liveSheetsRuntime.status==='idle'?'Memeriksa data pelaporan':'Data pelaporan belum lengkap';
+ const act=home.querySelector('.lg-action');
+ act.dataset.lgDo='sync';act.textContent='Sinkronkan';
+ home.querySelector('.lg-focus p').textContent=auditMessage();
+ home.querySelector('.lg-reports .lg-panel-head + p').textContent=auditMessage();
+ const reminders=home.querySelectorAll('.v4-info button');
+ reminders[0].textContent='Periksa kelengkapan sumber';
+ if(unavailable('rapk')||unavailable('caput')){
+  reminders[1].textContent='Analisis menunggu data';
+  reminders[1].disabled=true
+ }
+ home.querySelector('.lg-agenda .lg-number')?.remove();
+ home.querySelector('.lg-agenda')?.lastElementChild?.remove()
 }
 
-async function syncLiveRhpkForMonth(mIdx, yr, cacheMap) {
-  const monthName = MONTH_LIST_ID[mIdx] || 'November';
-  const stamp = `Live · ${formatWibClock(new Date()).short.slice(0, 5)} WIB`;
-
-  // Kumpulkan semua sheet unik agar di-fetch paralel 1x saja
-  const jobs = [];
-  const seen = new Set();
-  state.rhpk.forEach(item => {
-    const inds = RHPK_INDICATOR_LINKS[item.teamId] || [];
-    inds.forEach(ind => {
-      const info = extractGoogleSheetInfo(ind.url);
-      if (!info) return;
-      const rangeM = String(ind.url || '').match(/range=([A-Z]+)/i);
-      const gid = rangeM ? info.gid : null;
-      const k = `${info.id}|${gid || ''}`;
-      if (!seen.has(k)) {
-        seen.add(k);
-        jobs.push(fetchGvizRows(info.id, gid ? { gid } : {}, cacheMap).catch(() => null));
-      }
-    });
+async function syncAllLiveFromGoogleSheets(opts={}){
+ const rt=liveSheetsRuntime,p=state.currentPeriod,yr=getActiveYear(),m=getPeriodMonthIdx(),map=inputId(),l=ledger(),ref=state;
+ if(rt.inFlight&&rt.period===p&&rt.ref===ref&&rt.map===map)return;
+ const token=++auditRun;
+ const groups=l.map===map?l.groups||{}:{};
+ const view=auditView={period:p,ref,groups,notes:l.notes||[],frozen:!!l.frozen};
+ Object.assign(rt,{period:p,ref,map,inFlight:false,status:'idle',caputOk:false,rhpkOk:false,rapkOk:false,lastSyncAt:'',rapkNote:''});
+ if(l.frozen){restoreGood();rt.status='locked';render();if(!opts.silent)showToast('Arsip lokal terkunci. Buka revisi di Pengaturan.','info');return}
+ const before=sourceStamp(),stage={currentPeriod:p,portalLinks:copyAudit(state.portalLinks)},cache=new Map();
+ for(const k of auditGroups)stage[k]=copyAudit(state[k]);
+ rt.inFlight=true;rt.status='syncing';updateLiveSyncBadgeUi();
+ const jobs=[syncLiveCaputForMonth,syncLiveRapkForMonth,syncLiveRhpkForMonth];
+ try{
+  const results=await Promise.allSettled(jobs.map(async(fn,i)=>{
+   const lines=[],k=auditGroups[i];
+   verifySheet(navigator.onLine!==false,'Luring');
+   verifySheet(yr===2026&&p===MONTH_LIST_ID[m]+' 2026','Pemetaan tahun belum tersedia');
+   if(k!=='rhpk'){
+    const links=stage.portalLinks.filter(x=>x.category===k&&x.iconType==='sheets');
+    verifySheet(links.length===1&&extractGoogleSheetInfo(links[0].url)?.id===extractGoogleSheetInfo(OFFICIAL_URLS[k]).id,'Periksa ID sumber');
+   }
+   const result=await fn(m,yr,cache,stage,lines);
+   verifySheet(result.ok&&lines.length===({rapk:24,caput:17,rhpk:22})[k],'Sumber tidak lengkap');
+   return lines
+  }));
+  if(token!==auditRun||ref!==state||state.currentPeriod!==p||sourceStamp()!==before||ledger().frozen){if(token===auditRun&&!ledger().frozen){rt.status='error';setTimeout(()=>syncAllLiveFromGoogleSheets({silent:true}),500)}return}
+  const at=auditNow(),history=l.history||[];
+  auditGroups.forEach((k,i)=>{
+   const res=results[i],ok=res.status==='fulfilled';
+   rt[k+'Ok']=ok;
+   if(ok){
+    state[k]=stage[k];
+    if(JSON.stringify(groups[k]?.lines)!==JSON.stringify(res.value))history.push(at+' • '+auditLabel[k]+' diperbarui');
+    groups[k]={at,lines:res.value,rows:copyAudit(stage[k])};
+   }else{
+    const reason=String(res.reason?.message||'Gagal membaca sumber').slice(0,420);
+    if(groups[k]?.error!==reason)history.push(at+' • '+auditLabel[k]+' • '+reason);
+    groups[k]={...groups[k],error:reason};
+    if(groups[k].rows)state[k]=copyAudit(groups[k].rows)
+   }
   });
-
-  await Promise.allSettled(jobs);
-
-  let okTeams = 0;
-  let validTeams = 0;
-
-  for (const item of state.rhpk) {
-    const inds = RHPK_INDICATOR_LINKS[item.teamId] || [];
-    if (!inds.length) continue;
-    let filled = 0;
-    let readable = 0;
-    const liveIndicators = [];
-
-    for (const ind of inds) {
-      const info = extractGoogleSheetInfo(ind.url);
-      const rangeM = String(ind.url || '').match(/range=([A-Z]+)/i);
-      let res = { filled: false, val: '' };
-      if (info) {
-        try {
-          const rows = await fetchGvizRows(info.id, rangeM ? { gid: info.gid } : {}, cacheMap);
-          if (rows && rows.length >= 2) {
-            readable++;
-            res = evaluateRhpkIndicatorRow(rows, monthName, rangeM ? rangeM[1] : null);
-          }
-        } catch (_) {}
-      }
-      if (res.filled) filled++;
-      liveIndicators.push({ label: ind.label, filled: res.filled, val: res.val });
-    }
-
-    if (readable > 0) {
-      okTeams++;
-      item.liveFilled = filled;
-      item.liveTotal = inds.length;
-      item.liveIndicators = liveIndicators;
-      item.indikatorCount = inds.length;
-      item.status = filled >= inds.length ? 'terverifikasi' : (filled > 0 ? 'proses' : 'belum');
-      item.checks = {
-        tabulasi: filled > 0,
-        rumus: filled >= Math.ceil(inds.length / 2),
-        bukti: filled >= inds.length,
-        simetris: filled >= inds.length
-      };
-      item.updatedAt = filled > 0 ? stamp : '-';
-      if (item.status === 'terverifikasi') validTeams++;
-    }
-  }
-
-  return { ok: okTeams > 0, filled: validTeams, total: state.rhpk.length };
-}
-
-async function syncAllLiveFromGoogleSheets(opts = {}) {
-  if (liveSheetsRuntime.inFlight) return;
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-    liveSheetsRuntime.status = 'error';
-    if (!opts.silent) showToast('Sedang offline — menampilkan data terakhir yang tersimpan.', 'warning');
-    renderChrome();
-    return;
-  }
-
-  const targetPeriod = state.currentPeriod;
-  const yr = getActiveYear();
-  const mIdx = getPeriodMonthIdx();
-
-  liveSheetsRuntime.inFlight = true;
-  liveSheetsRuntime.status = 'syncing';
-  updateLiveSyncBadgeUi();
-
-  const cacheMap = new Map();
-  try {
-    const [capRes, rapkRes, rhpkRes] = await Promise.all([
-      syncLiveCaputForMonth(mIdx, yr, cacheMap).catch(() => ({ ok: false })),
-      syncLiveRapkForMonth(mIdx, yr, cacheMap).catch(() => ({ ok: false })),
-      syncLiveRhpkForMonth(mIdx, yr, cacheMap).catch(() => ({ ok: false }))
-    ]);
-
-    // Pastikan user tidak sempat pindah periode selama proses fetch
-    if (state.currentPeriod !== targetPeriod) return;
-
-    const anyOk = Boolean(capRes.ok || rapkRes.ok || rhpkRes.ok);
-    liveSheetsRuntime.caputOk = Boolean(capRes.ok);
-    liveSheetsRuntime.rapkOk = Boolean(rapkRes.ok);
-    liveSheetsRuntime.rhpkOk = Boolean(rhpkRes.ok);
-    liveSheetsRuntime.rapkNote = rapkRes.note || '';
-    liveSheetsRuntime.period = targetPeriod;
-    liveSheetsRuntime.lastSyncMs = Date.now();
-
-    if (anyOk) {
-      const tShort = formatWibClock(new Date()).short.slice(0, 5) + ' WIB';
-      liveSheetsRuntime.status = 'live';
-      liveSheetsRuntime.lastSyncAt = tShort;
-      state.lastSyncedAt = `${nowStamp()} (Live Sheets)`;
-      saveState({ fromRemote: true, skipCloud: true });
-      render();
-      if (!opts.silent) {
-        const s = calcStats();
-        showToast(`Tersinkron Live (${targetPeriod}): ${s.totalValid}/${s.totalItems} item (${s.pct}%) terisi di Google Sheets!`, s.pct === 100 ? 'success' : 'info');
-      }
-    } else {
-      liveSheetsRuntime.status = 'error';
-      if (!opts.silent) showToast('Tidak dapat menjangkau Google Sheets saat ini — menampilkan data lokal.', 'warning');
-      updateLiveSyncBadgeUi();
-    }
-  } finally {
-    liveSheetsRuntime.inFlight = false;
-    updateLiveSyncBadgeUi();
-  }
+  view.notes=reconcile(stage,m,results);
+  const valid=results.filter(r=>r.status==='fulfilled').length;
+  rt.status=valid===3?'live':valid?'partial':'error';rt.lastSyncMs=Date.now();
+  rt.rapkNote=auditGroups.filter(k=>groups[k].error).map(k=>auditLabel[k]+' • '+groups[k].error).join(' | ');
+  if(valid===3){rt.lastSyncAt=at;state.lastSyncedAt=at+' (Live Sheets)'}
+  if(!writeLedger({...l,map,groups,notes:view.notes,history:history.slice(-80)}))showToast('Salinan valid tidak tersimpan pada peramban ini.','warning');
+  rt.inFlight=false;
+  if(valid)saveState({fromRemote:true,skipCloud:true});
+  if(state.activeTab==='settings'){
+    const old=document.getElementById('audit-details');
+    if(old){const open=old.open;old.outerHTML=auditPanel();document.getElementById('audit-details').open=open}
+  }else render();
+  if(!opts.silent)showToast(auditMessage(),valid===3&&!view.notes.length?'success':'warning')
+ }catch(err){if(token===auditRun){rt.status='error';rt.rapkNote='Pemeriksaan belum selesai';console.warn(err)}}
+ finally{if(token===auditRun){rt.inFlight=false;updateLiveSyncBadgeUi();document.dispatchEvent(new Event('lunggi-sync'))}}
 }
 
 function updateLiveSyncBadgeUi() {
   const badgeEl = document.getElementById('radar-live-badge');
   const noteEl = document.getElementById('radar-sync-note');
   if (badgeEl) {
+    if(['partial','locked'].includes(liveSheetsRuntime.status))badgeEl.textContent=auditMessage();
     if (liveSheetsRuntime.status === 'syncing') {
       badgeEl.textContent = '⟳ SINKRON...';
       badgeEl.style.color = '#fef08a';
@@ -3242,12 +3319,12 @@ function initLiveSheetsAutoSync() {
   // 1. Sinkron otomatis saat halaman dibuka
   setTimeout(() => syncAllLiveFromGoogleSheets({ silent: true, reason: 'boot' }), 220);
 
-  // 2. Sinkron otomatis berkala tiap 45 detik saat tab aktif
+  // 2. Sinkron otomatis berkala tiap 5 menit saat tab aktif
   clearInterval(liveSheetsRuntime.autoTimer);
   liveSheetsRuntime.autoTimer = setInterval(() => {
     if (typeof document !== 'undefined' && document.hidden) return;
     syncAllLiveFromGoogleSheets({ silent: true, reason: 'interval' });
-  }, 45000);
+  }, 300000);
 
   // 3. Sinkron instan begitu user kembali dari tab Google Sheets!
   if (typeof document !== 'undefined') {
@@ -3258,6 +3335,7 @@ function initLiveSheetsAutoSync() {
     });
   }
   if (typeof window !== 'undefined') {
+    window.addEventListener('online',()=>syncAllLiveFromGoogleSheets({silent:true,reason:'online'}));
     window.addEventListener('focus', () => {
       if ((Date.now() - liveSheetsRuntime.lastSyncMs) > 10000) {
         syncAllLiveFromGoogleSheets({ silent: true, reason: 'focus' });
@@ -3272,6 +3350,7 @@ async function pullFromOfficialSheet(target) {
 }
 
 function applyMatchedSheetRows(matched, target, sourceLabel = 'Impor Spreadsheet') {
+  if(ledger().frozen){showToast('Arsip lokal terkunci. Buka revisi di Pengaturan.','warning');return;}
   if (!matched.length) return showToast('Tidak ada baris yang cocok dengan kode RO/IKU.', 'warning');
   let updated = 0;
   matched.forEach(m => {
@@ -3887,6 +3966,7 @@ function renderSimoniRobotSvg(pct = 0, size = 160) {
 }
 
 function openRobotAssistantModal() {
+  if(!guardSummary())return;
   const s = calcStats();
   const teamStats = state.teams.map(t => {
     const all = [...state.caput, ...state.rhpk, ...state.rapk].filter(x => x.teamId === t.id);
@@ -3899,7 +3979,7 @@ function openRobotAssistantModal() {
     ? `Luar biasa Wilda! Kepatuhan pelaporan bulan ${state.currentPeriod} sudah ${s.pct}% (${s.totalValid}/${s.totalItems} item terverifikasi).`
     : `Halo Wilda! Saat ini ${s.totalValid} dari ${s.totalItems} item (${s.pct}%) sudah terverifikasi. Tersisa ${s.totalRevisi} revisi, ${s.totalReview} menunggu review, dan ${s.totalPending} belum tuntas.`;
 
-  openModal('Asisten AI LUNGGI · BPOM', `Ringkasan Pintar & Aksi Cepat · Periode ${state.currentPeriod}`, `
+  openModal('Asisten AI LUNGGI · BPOM', `Pemeriksaan otomatis · ${auditMessage()}`, `
     <div style="display:flex; flex-wrap:wrap; align-items:center; gap:14px; padding:14px; border-radius:14px; background:linear-gradient(128deg,#002347,#004380 58%,#007A4D); color:#fff;">
       ${renderSimoniRobotSvg(s.pct, 102)}
       <div style="flex:1; min-width:200px;">
@@ -4176,6 +4256,8 @@ function buildExecutiveBriefText() {
     `Yth. Kepala Loka POM di Kabupaten Sambas`,
     `(Bpk. Agus Wahyudi, S.Si, Apt)`,
     ``,
+    auditMessage(),
+    'Kelengkapan otomatis termasuk IKU tanpa target bulan ini. Persetujuan petugas diperiksa terpisah.',
     `RINGKASAN PROGRES PELAPORAN AWAL BULAN — ${state.currentPeriod.toUpperCase()}`,
     `Disusun oleh: Wilda Hasanah, S.A.P. (Perencana Ahli Pertama)`,
     `--------------------------------------------------`,
@@ -4201,6 +4283,7 @@ function buildExecutiveBriefText() {
 }
 
 function openExecutiveBriefModal() {
+  if(!guardSummary())return;
   const s = calcStats();
   const devs = collectLkjDeviations();
   const briefTxt = buildExecutiveBriefText();
@@ -4212,7 +4295,7 @@ function openExecutiveBriefModal() {
 
   openModal(
     `Ringkasan Eksekutif Siap Lapor Kepala Loka`,
-    `Periode ${state.currentPeriod} · Loka POM di Kabupaten Sambas`,
+    `${auditMessage()} · Loka POM di Kabupaten Sambas`,
     `
       <div style="display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:10px;">
         <div style="padding:11px 12px; border-radius:12px; background:var(--surface-subtle); border:1px solid var(--border);">
@@ -4305,7 +4388,7 @@ function renderOverview() {
   const liveBadgeBorder = liveSheetsRuntime.status === 'live' ? 'rgba(74,222,128,0.52)' : 'rgba(245,208,97,0.52)';
   const liveSyncNote = liveSheetsRuntime.status === 'live'
     ? (liveSheetsRuntime.rapkNote ? `Live ${liveSheetsRuntime.lastSyncAt} · ${liveSheetsRuntime.rapkNote}` : `Terhubung Google Sheets · ${liveSheetsRuntime.lastSyncAt}`)
-    : (liveSheetsRuntime.status === 'syncing' ? 'Membaca isian terbaru dari Google Sheets...' : 'Auto-sinkron aktif tiap 45 detik');
+    : (liveSheetsRuntime.status === 'syncing' ? 'Membaca isian terbaru dari Google Sheets...' : 'Auto-sinkron aktif tiap 5 menit');
 
   return `
     <div class="animate-3d" style="display:flex; flex-direction:column; gap:15px; padding-bottom:84px;">
@@ -4655,7 +4738,9 @@ function switchYear(targetYear, opts = {}) {
     if (!opts.silent) showToast(`Tahun ${yr} siap! Silakan unggah PDF PK, RAPK & Surat Tugas ${yr}.`, 'success');
   }
   saveState();
+  restoreGood();
   if (!opts.skipRender) render();
+  syncAllLiveFromGoogleSheets({silent:true,reason:'year'});
 }
 
 function addNewYear() {
@@ -5411,7 +5496,7 @@ function renderRhpk() {
                       const chipBorder = li ? (li.filled ? 'var(--accent-green-border)' : 'var(--accent-gold-border)') : 'var(--accent-blue-border)';
                       const statusIcon = li ? (li.filled ? '<span style="color:var(--accent-green); font-weight:800;">✓</span>' : '<span style="color:var(--accent-gold); font-weight:800;">○</span>') : '';
                       return `
-                      <a href="${esc(ind.url)}" target="_blank" rel="noopener noreferrer" title="${esc(ind.label)}${li && li.val ? ` · Nilai: ${li.val}` : ''}" style="display:inline-flex; align-items:center; gap:5px; padding:5px 10px; border-radius:8px; background:${chipBg}; border:1px solid ${chipBorder}; color:var(--text); text-decoration:none; font-size:11px; font-weight:600; max-width:100%; cursor:pointer;">
+                      <a href="${esc(ind.url)}" target="_blank" rel="noopener noreferrer" title="${esc(ind.label)}${li && li.val ? ` · Nilai: ${esc(li.val)}` : ''}" style="display:inline-flex; align-items:center; gap:5px; padding:5px 10px; border-radius:8px; background:${chipBg}; border:1px solid ${chipBorder}; color:var(--text); text-decoration:none; font-size:11px; font-weight:600; max-width:100%; cursor:pointer;">
                         ${statusIcon || linkBrandIcon(ind.iconType || 'sheets', 14)}
                         <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:295px;">${esc(ind.label)}</span>
                         <span style="color:var(--accent-green); font-size:10px;">↗</span>
@@ -5487,8 +5572,8 @@ function renderRapk() {
                       <div style="font-weight:700; color:${hasMonthTgt ? 'var(--accent-blue)' : 'var(--text-muted)'};">${hasMonthTgt ? fmtRapkVal(tgtBulan, esc(x.satuan)) : '—'}</div>
                       <button class="btn btn-sm no-print" style="margin-top:3px; padding:1px 6px; font-size:10px; border:1px solid var(--border); background:transparent; color:var(--text-muted);" onclick="openItemModal('rapk','${x.id}')">B01–B12</button>
                     </td>
-                    <td class="text-right tabular" style="font-weight:700; white-space:nowrap;">${x.realisasi > 0 ? fmtRapkVal(x.realisasi, esc(x.satuan)) : '—'}</td>
-                    <td class="text-right tabular" style="font-weight:800; color:${col}; white-space:nowrap;">${!hasMonthTgt ? '<span style="color:var(--text-muted); font-weight:600; font-size:11px;">Akhir Thn</span>' : (cap > 0 ? `${cap.toFixed(1)}%` : 'Belum')}</td>
+                    <td class="text-right tabular" style="font-weight:700; white-space:nowrap;">${(x.realisasi > 0 || x._hasValue) ? fmtRapkVal(x.realisasi, esc(x.satuan)) : '—'}</td>
+                    <td class="text-right tabular" style="font-weight:800; color:${col}; white-space:nowrap;">${!hasMonthTgt ? '<span style="color:var(--text-muted); font-weight:600; font-size:11px;">Akhir Thn</span>' : (cap > 0 || x._hasValue ? `${cap.toFixed(1)}%` : 'Belum')}</td>
                     <td class="text-right no-print" style="white-space:nowrap;">
                       <button class="btn btn-sm" style="padding:5px 10px;" onclick="openItemModal('rapk','${x.id}')">Input</button>
                     </td>
@@ -5773,6 +5858,7 @@ function renderSettings() {
 // CRUD & MODALS
 // =============================================================================
 function toggleRhpkCheck(id, key, evt) {
+  if(ledger().frozen){showToast('Arsip lokal terkunci. Buka revisi di Pengaturan.','warning');return;}
   const item = state.rhpk.find(x => x.id === id); if (!item) return;
   item.checks[key] = !item.checks[key]; item.updatedAt = nowStamp();
   const pct = rhpkPct(item);
@@ -5892,6 +5978,7 @@ function openItemModal(type, id) {
 }
 
 function saveCaput(id, st, evt) {
+  if(ledger().frozen){showToast('Arsip lokal terkunci. Buka revisi di Pengaturan.','warning');return;}
   const x = state.caput.find(i => i.id === id); if (!x) return;
   x.teamId = document.getElementById('f-team').value; x.status = st || document.getElementById('f-status').value;
   x.targetVol = Number(document.getElementById('f-tgt').value) || 0; x.realisasiVol = Number(document.getElementById('f-real').value) || 0;
@@ -5903,6 +5990,7 @@ function saveCaput(id, st, evt) {
   saveState(); closeModal(); showToast(`RO ${x.kode} disimpan.`); render();
 }
 function saveRhpk(id, st, evt) {
+  if(ledger().frozen){showToast('Arsip lokal terkunci. Buka revisi di Pengaturan.','warning');return;}
   const x = state.rhpk.find(i => i.id === id); if (!x) return;
   x.teamId = document.getElementById('f-team').value; x.status = st || document.getElementById('f-status').value;
   x.sheetUrl = document.getElementById('f-url').value.trim(); x.catatanPic = document.getElementById('f-pic').value.trim();
@@ -5912,6 +6000,7 @@ function saveRhpk(id, st, evt) {
   saveState(); closeModal(); showToast('Kertas Kerja RHPK disimpan.'); render();
 }
 function saveRapk(id, st, evt) {
+  if(ledger().frozen){showToast('Arsip lokal terkunci. Buka revisi di Pengaturan.','warning');return;}
   const x = state.rapk.find(i => i.id === id); if (!x) return;
   const mIdx = getPeriodMonthIdx();
   x.teamId = document.getElementById('f-team').value;
@@ -6411,7 +6500,30 @@ function renderMain() {
   if (state.activeTab === 'eval_internal') el.innerHTML = renderEvalInternal();
   if (state.activeTab === 'documents')     el.innerHTML = '<div class="animate-3d">' + renderYearUploadHub() + '</div>';
   if (state.activeTab === 'whatsapp') el.innerHTML = renderWhatsapp();
-  if (state.activeTab === 'settings') el.innerHTML = renderSettings();
+  if (state.activeTab === 'settings') el.innerHTML = auditPanel()+renderSettings();
+  if(auditGroups.includes(state.activeTab)){
+    if(readAudit().frozen){
+      for(const btn of el.querySelectorAll('button[onclick*="openItemModal"],button[onclick*="toggleRhpkCheck"]'))btn.disabled=true
+    }
+    const group=readAudit().groups[state.activeTab];
+    if(!group?.at||group.error){
+      const msg=group?.at?'Salinan terakhir '+group.at:'Belum tervalidasi';
+      const wrap=el.querySelector('.animate-3d');
+      if(wrap){
+        const warn=document.createElement('div');warn.className='card card-pad';
+        warn.textContent=msg+' • '+(group?.error||'Menunggu sinkronisasi')+' • '+state.currentPeriod;
+        wrap.prepend(warn);
+        if(!group?.at&&getActiveYear()===2026&&group?.error){
+          const retry=document.createElement('button');retry.className='btn btn-sm';retry.textContent='Coba lagi';retry.onclick=()=>syncAllLiveFromGoogleSheets();
+          warn.append(' ',retry);
+          const manual=document.createElement('button');manual.className='btn btn-sm';manual.textContent='Lihat data lokal belum tervalidasi';
+          const blocks=[...wrap.children].slice(2);
+          for(const child of blocks){child.dataset.oldDisplay=child.style.display;child.style.setProperty('display','none','important')}
+          manual.onclick=()=>{for(const child of blocks)child.style.display=child.dataset.oldDisplay;manual.remove()};warn.append(' ',manual)
+        }
+      }
+    }
+  }
   requestAnimationFrame(() => {
     try {
       bindTiltCards();
@@ -6421,11 +6533,22 @@ function renderMain() {
   });
 }
 
-function render() { renderChrome(); renderMain(); }
+function render() {
+  if(!auditView||auditView.ref!==state||auditView.period!==state.currentPeriod){
+    const l=ledger();
+    if(l.frozen&&l.map===inputId())restoreGood();
+    if(liveSheetsRuntime.ref&&liveSheetsRuntime.ref!==state&&!l.frozen){
+      liveSheetsRuntime.status='idle';
+      setTimeout(()=>syncAllLiveFromGoogleSheets({silent:true}),100)
+    }
+  }
+  renderChrome(); renderMain();
+}
 
 function bootSimoni() {
   try {
     initTheme();
+    restoreGood();
     render();
     initRealtimeListeners();
     initLiveSheetsAutoSync();
@@ -7015,7 +7138,7 @@ SOFTWARE.
   function focusOf(rows,s) {
     const focus=rows.filter(r=>r.left).sort((a,b)=>a.day-b.day)[0];
     if (!s.totalItems) return {heading:'Belum ada data pelaporan',sub:'Periksa dokumen tahun anggaran atau sinkronkan Google Sheets.',action:'Sinkronkan data',button:'sync',icon:'RefreshCw'};
-    if (!focus) return {heading:'Pelaporan bulanan sudah tuntas',sub:'Seluruh item telah terverifikasi untuk '+state.currentPeriod+'.',action:'Lihat ringkasan',button:'brief',icon:'FileCheck2'};
+    if (!focus) return {heading:'Isian pelaporan sudah lengkap',sub:'Kelengkapan diperiksa otomatis untuk '+state.currentPeriod+'.',action:'Lihat ringkasan',button:'brief',icon:'FileCheck2'};
     const {key,unit,left}=focus;
     const items=state[key].filter(v=>v.status!=='terverifikasi');
     const teamSet=new Set(items.map(x=>x.teamId));
@@ -7029,6 +7152,7 @@ SOFTWARE.
     const title=grouped?left+' tim belum menuntaskan RHPK':left+' '+what+(key==='rhpk'?' RHPK':'')+' belum terverifikasi';
     return {heading:title,sub:parts.length>1?parts.join('  ·  '):(parts[0]||focus.name)+'  ·  Batas waktu '+focus.full,action:grouped?'Lihat '+left+' tim':'Lihat '+what,button:'open',icon:grouped?'Users':'ListChecks',key};
   }
+  document.addEventListener('lunggi-sync',syncStatus);
   function syncStatus() {
     const runtime=liveSheetsRuntime;
     const status=navigator.onLine===false?'error':runtime.status;
@@ -7042,11 +7166,18 @@ SOFTWARE.
       note=(partial?ok+' dari 3 sumber · ':'Sinkron ')+(runtime.lastSyncAt||'');
       tone=partial?'local':'ok';
     }
+    if(status==='partial'||status==='error'){
+      label=status==='partial'?'Sinkron sebagian':'Gagal sinkronisasi';
+      const missing=auditGroups.filter(k=>!runtime[k+'Ok']);
+      note=missing.map(k=>k.toUpperCase()).join(', ')+(missing.every(k=>readAudit().groups[k]?.at)?' · arsip':' · cek sumber');tone='local';
+    }
+    if(readAudit().frozen){label='Final lokal';note=state.currentPeriod;tone='local'}
+    if(status==='live'&&readAudit().notes?.length){label='Periksa selisih';note=runtime.lastSyncAt;tone='local'}
     const box=one('.lg-sync-info');
     if(box) {
       box.className='lg-sync-info '+tone;
       box.innerHTML='<span><i></i>'+htm(label)+'</span><small>'+htm(note)+'</small>';
-      box.title=[runtime.rapkNote,runtime.caputNote,runtime.rhpkNote].filter(Boolean).join(' · ')||note;
+      box.title=[...(readAudit().notes||[]),runtime.rapkNote,runtime.caputNote,runtime.rhpkNote].filter(Boolean).join(' · ')||note;
     }
     const btn=one('.lg-refresh');
     if(btn) btn.setAttribute('aria-busy',String(status==='syncing'));
@@ -7092,7 +7223,7 @@ SOFTWARE.
       '</div></div></section>'+
       '<section class="lg-panel lg-complete"><h2>Kepatuhan pelaporan</h2><div class="lg-ring-row">'+
       '<div class="lg-ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" pathLength="100" stroke="var(--lg-track)"/><circle cx="60" cy="60" r="52" pathLength="100" stroke="var(--lg-green)" stroke-dasharray="'+cap(s.pct)+' 100" stroke-linecap="'+(s.pct?'round':'butt')+'" transform="rotate(-90 60 60)"/></svg><b>'+(s.totalItems?s.pct+'%':'—')+'</b></div>'+
-      '<div class="lg-pair"><span><b>'+s.totalValid+'</b> dari '+s.totalItems+'</span><small>item terverifikasi</small></div></div>'+
+      '<div class="lg-pair"><span><b>'+s.totalValid+'</b> dari '+s.totalItems+'</span><small>item lengkap otomatis</small></div></div>'+
       '<div class="lg-sync-row"><div class="lg-sync-info"></div><button class="lg-refresh" type="button" data-lg-do="sync" aria-label="Sinkronkan Google Sheets" title="Sinkronkan data terbaru dari Google Sheets">'+ico('RefreshCw',17)+'Sinkron</button></div></section>'+
       '<section class="lg-panel lg-reports"><div class="lg-panel-head"><h2>Kelengkapan pelaporan</h2><span class="lg-period">'+htm(state.currentPeriod)+'</span></div>'+
       '<div class="lg-columns"><span>Instrumen</span><span>Terverifikasi</span><span>Tenggat</span><span>Status</span></div>'+rows.map(progress).join('')+'</section>'+
@@ -7675,7 +7806,7 @@ function paint(){
   tile.title=note.textContent;tile.setAttribute('aria-description',tile.title);note.textContent=label
  }
  const rate=find('.lg-record[data-lg-tab="rhpk"] .lg-rate span');
- find('.lx-team small').textContent=rate.textContent.includes('lembar')?'Lembar terverifikasi':'Tim terverifikasi';
+ find('.lx-team small').textContent=rate.textContent.includes('lembar')?'Lembar terverifikasi':'Tim lengkap';
  const detail=make('p','',heroText.textContent);detail.style.cssText='font-size:13px;padding:0 var(--lg-pad) 12px;color:var(--text-muted)';
  panels.reports.querySelector('.lg-panel-head').after(detail);heroText.hidden=true;
  const scope=make('p','',find('.lg-kpi.caput').title+' • '+find('.lg-kpi.rapk').title);
@@ -7688,6 +7819,7 @@ function paint(){
   const b=make('button','',label);b.prepend(k==='calendar'?find('.lg-eyebrow svg').cloneNode(true):icon(i));bind(b,k);info.append(b)
  }
  const foot=make('footer','v4-foot v4-ui');foot.append(make('b','','LUNGGI 4.0'),make('span','','Merangkai Data, Menenun Kinerja'));home.append(foot);
+ auditGuard(home);
  display(open,false)
 }
 new MutationObserver(paint).observe(main,{subtree:true,childList:true});
