@@ -5510,7 +5510,7 @@ function renderRhpk() {
                 <span style="font-size:11.5px; color:var(--text-muted)" class="tabular">Update: ${esc(item.updatedAt)}</span>
                 <div class="no-print" style="display:flex; gap:6px;">
                   <a class="btn btn-sm" href="${esc(driveHref)}" target="_blank" rel="noopener noreferrer">${linkBrandIcon('drive', 14)}<span>Buka Drive</span></a>
-                  <button class="btn btn-sm btn-success" onclick="openItemModal('rhpk','${item.id}')">${state.role === 'perencana' ? 'Verifikasi / Catatan' : 'Update'}</button>
+                  ${state.role === 'perencana' ? '' : `<button class="btn btn-sm btn-success" onclick="openItemModal('rhpk','${item.id}')">Update</button>`}
                 </div>
               </div>
             </article>`;
