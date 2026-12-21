@@ -6780,6 +6780,19 @@ html .lg-hub .doc-slot{background:var(--surface-subtle);border-color:var(--borde
 /* Tabel, kartu, dan formulir asli */
 .card,.modal-box{box-shadow:var(--shadow-sm);backdrop-filter:none;overflow-wrap:anywhere}
 .card{min-width:0}
+/* Panel sumber di lima menu pelaporan */
+#main-content .card.card-pad.no-print:has(>button[onclick="openEditLinkModal(null)"]){
+ --text-muted:#365b70;
+ background:linear-gradient(108deg,#d2ebff,#d6f5ef);
+ border-color:#92c7d4;
+ box-shadow:inset 5px 0 #087e88,var(--shadow-sm);
+}
+html[data-theme=dark] #main-content .card.card-pad.no-print:has(>button[onclick="openEditLinkModal(null)"]){
+ --text-muted:#c9e4f4;
+ background:linear-gradient(108deg,#204b76,#10494f);
+ border-color:#397589;
+ box-shadow:inset 5px 0 #49d6c0,var(--shadow-sm);
+}
 .card-pad{padding:var(--lg-pad)}
 .card-header{padding:18px var(--lg-pad);border-left:0!important;background:var(--surface-solid)!important;border-radius:var(--radius-md) var(--radius-md) 0 0}
 .card-title{font-size:1.08rem;font-weight:800;letter-spacing:-.02em}
