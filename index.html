@@ -3600,7 +3600,7 @@ function getTeam(id) { return state.teams.find(t => t.id === id) || { id, name: 
 function getTeamColor(id) { return TEAM_COLORS[Math.max(0, state.teams.findIndex(t => t.id === id)) % TEAM_COLORS.length]; }
 
 // =============================================================================
-// FOTO PROFIL & AVATAR 3D ENGINE (18 PEGAWAI LOKA POM SAMBAS)
+// FOTO PROFIL & AVATAR 3D ENGINE (PEGAWAI LOKA POM SAMBAS)
 // =============================================================================
 const MEMBER_PALETTES = [
   ['#38bdf8','#2563eb','#1e3a8a'],
@@ -3729,6 +3729,15 @@ function getAllEmployees() {
       }
     });
   });
+  // Profil galeri di luar penugasan IKU. Dahulukan data tim bila ada.
+  for (const [name, role] of [
+    ['Agus Wahyudi, S.Si., Apt.', 'Kepala Loka POM'],
+    ['Winalia Batuara', 'Pegawai']
+  ]) {
+    const key = personKey(name);
+    if (!map.has(key)) map.set(key, {key, name, role, jabatan: 'Loka POM di Kabupaten Sambas',
+      isKetua: false, teamId: null, ikuLed: 0, ikuJoined: 0});
+  }
   return Array.from(map.values());
 }
 function compressImageToDataUrl(file, cb) {
@@ -5676,7 +5685,7 @@ function launchWa() {
 function renderSettings() {
   const allEmp = getAllEmployees();
   const customCount = allEmp.filter(e => hasCustomPhoto(e.name)).length;
-  const shownEmp = allEmp.filter(e => ui.photoFilter === 'all' ? true : ui.photoFilter === 'ketua' ? e.isKetua : !e.isKetua);
+  const shownEmp = allEmp.filter(e => ui.photoFilter === 'all' ? true : ui.photoFilter === 'ketua' ? e.isKetua : !e.isKetua && e.ikuJoined > 0);
 
   return `
     <div class="animate-3d" style="display:flex; flex-direction:column; gap:18px;">
@@ -5759,13 +5768,13 @@ function renderSettings() {
         <div class="card-header" style="background:linear-gradient(90deg, rgba(2,132,199,0.08), rgba(16,185,129,0.07), rgba(245,158,11,0.07));">
           <div>
             <h2 class="card-title">📷 Galeri Foto Profil Pegawai (${allEmp.length} Orang)</h2>
-            <p class="card-sub">Klik foto atau tombol <strong>Pasang Foto</strong> untuk mengunggah foto asli setiap Ketua &amp; Anggota Tim Kerja</p>
+            <p class="card-sub">Klik foto atau tombol <strong>Pasang Foto</strong> untuk mengunggah foto profil pegawai</p>
           </div>
           <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
             <span class="badge tabular" style="background:rgba(16,185,129,0.14); color:#059669;">${customCount}/${allEmp.length} Foto Asli</span>
             <button class="btn btn-sm ${ui.photoFilter === 'all' ? 'btn-primary' : ''}" onclick="ui.photoFilter='all'; renderMain()">Semua (${allEmp.length})</button>
             <button class="btn btn-sm ${ui.photoFilter === 'ketua' ? 'btn-primary' : ''}" onclick="ui.photoFilter='ketua'; renderMain()">Ketua (${allEmp.filter(e => e.isKetua).length})</button>
-            <button class="btn btn-sm ${ui.photoFilter === 'anggota' ? 'btn-primary' : ''}" onclick="ui.photoFilter='anggota'; renderMain()">Anggota (${allEmp.filter(e => !e.isKetua).length})</button>
+            <button class="btn btn-sm ${ui.photoFilter === 'anggota' ? 'btn-primary' : ''}" onclick="ui.photoFilter='anggota'; renderMain()">Anggota (${allEmp.filter(e => !e.isKetua && e.ikuJoined > 0).length})</button>
           </div>
         </div>
         <div class="card-pad">
@@ -5777,7 +5786,7 @@ function renderSettings() {
                   ${renderAvatar(emp.name, 52, emp.teamId, true)}
                   <div style="min-width:0; flex:1;">
                     <div style="font-size:12.5px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${esc(emp.name)}">${esc(emp.name)}</div>
-                    <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">${emp.isKetua ? `Ketua · ${emp.ikuLed} IKU/Tim` : `Anggota · ${emp.ikuJoined} IKU/Tim`}</div>
+                    <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">${emp.isKetua ? `Ketua · ${emp.ikuLed} IKU/Tim` : emp.ikuJoined ? `Anggota · ${emp.ikuJoined} IKU/Tim` : esc(emp.role)}</div>
                     <div style="display:flex; align-items:center; gap:6px; margin-top:7px;">
                       <button class="btn btn-sm ${custom ? '' : 'btn-primary'}" style="padding:3px 9px; font-size:11px;" onclick="openPhotoModal('${jsEsc(emp.name)}', event)">${custom ? 'Ganti Foto' : 'Pasang Foto'}</button>
                       ${custom ? `<span style="font-size:10.5px; font-weight:700; color:#10b981;">✓ Terpasang</span>` : ''}
