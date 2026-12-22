@@ -5431,13 +5431,12 @@ function renderFormLink(form,live){
  const month=form.annual?11:getPeriodMonthIdx();
  const row=month+(form.spec[4]?3:2);
  const url=tab=>esc(form.url+'#gid='+tab[0]+'&range='+tab[1]+row);
- const status=form.later?'Desember':!live?'Isi':live.filled?'Terisi':'Belum diisi';
  const tone=form.later||!live?'blue':live.filled?'green':'gold';
  const title='Buka pengisian '+form.code+' · '+MONTH_LIST_ID[month]+' 2026';
  const tabs=form.tabs;
  return `<div class="rh-entry" style="--rh-color:var(--accent-${tone});--rh-bg:var(--accent-${tone}-bg)">
    <a class="rh-direct" data-code="${esc(form.code)}" href="${url(tabs[0])}" target="_blank" rel="noopener noreferrer" title="${esc(title+' · '+tabs[0][2])}">
-    <b>${esc(form.code)}</b><span>${esc(form.name)}</span><small>${status} ↗</small>
+    <b>${esc(form.code)}</b><span>${esc(form.name)}</span><small>${form.later?'Desember ':''}↗</small>
    </a></div>`;
 }
 
@@ -5469,7 +5468,7 @@ function renderRhpk() {
                       <div style="font-size:12px; font-weight:700; color:${c.hex};">${esc(t.name)} · <span style="color:var(--text-muted); font-weight:500;">${esc(t.pic)}</span></div>
                       <h3 style="margin:3px 0 0; font-size:14.5px; font-weight:800;">${indLinks.length} IKU · ${esc(state.currentPeriod)}</h3>
                       <div style="font-size:11.5px; color:${hasLive && item.liveFilled >= item.liveTotal ? 'var(--accent-green)' : 'var(--text-muted)'}; font-weight:${hasLive ? '700' : '500'}; margin-top:3px;">
-                        ${hasLive ? `● ${item.liveFilled}/${item.liveTotal} indikator aktif terisi` : 'Pengisian melalui Google Sheets'}
+                        ${hasLive ? `● ${item.liveFilled}/${item.liveTotal} indikator aktif` : 'Pengisian melalui Google Sheets'}
                       </div>
                     </div>
                   </div>
