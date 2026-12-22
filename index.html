@@ -3025,12 +3025,22 @@ async function syncLiveCaputForMonth(mIdx, yr, cacheMap, state, lines) {
     const pctCalc = item.targetVol > 0 ? Number(((item.realisasiVol / item.targetVol) * 100).toFixed(1)) : 0;
     item.pcro = Math.max(0, pctCalc);
     item.realisasiAnggaran = Math.max(0, Math.min(100, pctCalc));
+    // Kolom F memuat rekap untuk bulan di D. Bulan lain memakai volume kumulatif sebelum pembulatan.
+    const recap=sameKey(head[3],'target '+MONTH_LIST_ID[mIdx]);
+    let value=hasAnyUpToMonth ? sumVol / tgt * 100 : null;
+    if(recap){
+      verifySheet(sameKey(head[5],'capaian') && /realisasi/i.test(head[4]),'Periksa kolom E dan F CAPUT');
+      const pct=String(r[5]??'').trim();
+      verifySheet(!pct || pct==='-' || pct.endsWith('%'),item.kode+' • format capaian F berubah');
+      value=numberCell(pct,item.kode+' • capaian F');
+    }
+    item.outputDisplay={month:mIdx,year:yr,value};
     delete item._compare;
     if(sameKey(head[3],'target '+MONTH_LIST_ID[mIdx])){
       const rec=parseNumId(r[4]);
       if(rec!==null&&Math.abs(rec-item.realisasiVol)>.0011)item._compare=item.kode+' · jumlah bulanan '+item.realisasiVol+' / rekap E '+rec;
     }
-    lines.push(item.kode+' · '+sheetCol(mCol)+' = '+(rawThisMonth||'Kosong')+' · kumulatif '+item.realisasiVol+' / '+item.targetVol+' · PCRO '+item.pcro+'%');
+    lines.push(item.kode+' · '+sheetCol(mCol)+' = '+(rawThisMonth||'Kosong')+' · kumulatif '+item.realisasiVol+' / '+item.targetVol+' · PCRO '+item.pcro+'% · Capaian '+(recap?'F':'kumulatif')+' '+(value===null?'—':value.toFixed(2)+'%'));
     item.status = isFilledThisMonth ? 'terverifikasi' : 'belum';
     const kendRaw = kendalaColByQ < r.length ? String(r[kendalaColByQ] || '').trim() : '';
     if (kendRaw && kendRaw !== '-') item.kendala = kendRaw;
@@ -3345,6 +3355,7 @@ function applyMatchedSheetRows(matched, target, sourceLabel = 'Impor Spreadsheet
     if (target === 'caput') {
       item.targetVol = m.targetVol;
       item.realisasiVol = m.realisasiVol;
+      delete item.outputDisplay;
       item.pcro = m.pcro;
       item.realisasiAnggaran = m.realisasiAnggaran;
       if (m.status) item.status = m.status;
@@ -4042,7 +4053,7 @@ function showToast(msg, tone = 'success') {
 const NAV_ITEMS = [
   { id: 'overview', label: 'Beranda', title: 'LUNGGI · Digital Workspace Perencanaan', sub: 'Monitoring Pelaporan Rutin Awal Bulan · Loka POM di Kabupaten Sambas', color: '#f5d061', grad: 'linear-gradient(135deg,#004B8D,#008E46)',
     icon: '<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>' },
-  { id: 'caput', label: 'Capaian Output', sub: 'Monitoring Rincian Output (RO), Realisasi Volume & Serapan Anggaran · Loka POM Sambas', color: '#38bdf8', grad: 'linear-gradient(135deg,#004B8D,#0066B3)',
+  { id: 'caput', label: 'Capaian Output', sub: 'Monitoring Rincian Output (RO), Realisasi Volume & Capaian Output · Loka POM Sambas', color: '#38bdf8', grad: 'linear-gradient(135deg,#004B8D,#0066B3)',
     icon: '<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>' },
   { id: 'rhpk', label: 'Kertas Kerja RHPK', sub: 'Monitoring & Validasi Kertas Kerja RHPK per Indikator & Ketua Tim Kerja', color: '#4ade80', grad: 'linear-gradient(135deg,#008E46,#00A651)',
     icon: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>' },
@@ -5368,6 +5379,12 @@ function saveYearLinksModal() {
   render();
 }
 
+function outputPercent(x) {
+  const d=x.outputDisplay;
+  const n=d && d.month===getPeriodMonthIdx() && d.year===getActiveYear() ? d.value : x.pcro;
+  return Number.isFinite(n) ? n.toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2})+'%' : '—';
+}
+
 function renderCaput() {
   const list = state.caput || [];
 
@@ -5379,13 +5396,13 @@ function renderCaput() {
         <div class="card-header" style="border-left:4px solid var(--accent-blue);">
           <div>
             <h2 class="card-title">Daftar Rincian Output (RO)</h2>
-            <p class="card-sub">Pantau realisasi volume dan serapan anggaran tiap Rincian Output · Klik baris untuk ubah data</p>
+            <p class="card-sub">Realisasi volume dan capaian kumulatif tiap Rincian Output · Klik baris untuk ubah data</p>
           </div>
           <span class="badge tabular" style="background:var(--accent-blue-bg); color:var(--accent-blue);">${list.length} / ${state.caput.length} RO</span>
         </div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Kode &amp; Rincian Output</th><th>Tim / PIC</th><th class="text-right">Volume</th><th class="text-right">Serapan</th></tr></thead>
+            <thead><tr><th>Kode &amp; Rincian Output</th><th>Tim / PIC</th><th class="text-right">Volume</th><th class="text-right">Capaian</th></tr></thead>
             <tbody>
               ${list.map(x => {
                 const t = getTeam(x.teamId);
@@ -5408,7 +5425,7 @@ function renderCaput() {
                       </div>
                     </td>
                     <td class="text-right tabular"><div style="font-weight:700">${x.realisasiVol} / ${x.targetVol}</div><div style="font-size:11.5px; color:var(--text-muted)">${esc(x.satuan)}</div></td>
-                    <td class="text-right tabular" style="font-weight:800; color:var(--accent-green);">${Number(x.realisasiAnggaran).toFixed(1)}%</td>
+                    <td class="text-right tabular" style="font-weight:800; color:var(--accent-green);">${outputPercent(x)}</td>
                   </tr>`;
               }).join('')}
             </tbody>
@@ -5968,6 +5985,7 @@ function saveCaput(id, st, evt) {
   const x = state.caput.find(i => i.id === id); if (!x) return;
   x.teamId = document.getElementById('f-team').value; x.status = st || document.getElementById('f-status').value;
   x.targetVol = Number(document.getElementById('f-tgt').value) || 0; x.realisasiVol = Number(document.getElementById('f-real').value) || 0;
+  delete x.outputDisplay;
   x.pcro = Number(document.getElementById('f-pcro').value) || 0; x.realisasiAnggaran = Number(document.getElementById('f-angg').value) || 0;
   x.buktiUrl = document.getElementById('f-url').value.trim(); x.kendala = document.getElementById('f-kendala').value.trim();
   x.catatanReviewer = document.getElementById('f-rev').value.trim(); x.updatedAt = nowStamp();
