@@ -1579,6 +1579,19 @@ tbody tr:hover { background: color-mix(in srgb, var(--surface-subtle) 50%, trans
 }
 
 </style>
+<style>
+#main-content .rh-forms{display:grid!important;grid-template-columns:minmax(0,1fr);gap:9px;margin-top:8px}
+.rh-entry{border-radius:10px;background:var(--rh-bg);min-width:0}
+#main-content .rh-direct{display:grid;grid-template-columns:auto 1fr auto;align-items:baseline;padding:11px;gap:8px;color:var(--text);font-size:.86rem;font-weight:600;line-height:1.45;text-decoration:none}
+.rh-direct b,.rh-direct small{color:var(--rh-color);white-space:nowrap;font-size:.8rem;font-weight:700}
+.rh-direct:hover span,.rh-direct:focus-visible span,.rh-tabs a:hover{text-decoration:underline}
+.rh-tabs{padding:0 12px 9px;font-size:.8rem}
+.rh-tabs summary{color:var(--text);cursor:pointer;font-weight:600}
+.rh-tabs>div{display:flex;flex-wrap:wrap;gap:6px;padding-top:8px}
+#main-content .rh-tabs a{width:auto!important;background:var(--surface);color:var(--text);font-weight:600;text-decoration:none;padding:7px;border-radius:7px}
+@media(max-width:650px){#main-content .rh-direct{grid-template-columns:1fr auto}.rh-direct span{grid-column:1/-1;grid-row:2}}
+</style>
+
 </head>
 <body>
   <!-- Futuristic BPOM Cyber-Glass Ambient Backdrop -->
@@ -1769,44 +1782,7 @@ const OFFICIAL_URLS = {
 };
 
 const RHPK_REKAP_BASE = 'https://docs.google.com/spreadsheets/d/1mKBdqXtt9H2Ds3P5kfZsYeFVTYKAXrNFuwt9lPq0h0M/edit#gid=781135889';
-const RHPK_INDICATOR_LINKS = {
-  nanda: [
-    { label: '1. Sampel Sediaan Farmasi Berisiko', url: 'https://docs.google.com/spreadsheets/d/1jjnum8qv1CD0Gr1jjZocRu8NkEk_p1e8yS94tovn1z0/edit' },
-    { label: '3. Sampel Pangan Olahan Berisiko', url: 'https://docs.google.com/spreadsheets/d/10UnjkhmhEmTRniIPD3Ndr5w82VZbdKYbYAmVaDKJHpo/edit' },
-    { label: '6. Keputusan/Rekomendasi Stakeholder', url: 'https://docs.google.com/spreadsheets/d/1eMVFSf5_cUh292-xyVHvP43_C5hAO0MxpjHgoc-kA8M/edit' },
-    { label: '8. Sarana Produksi Pangan Olahan (IRTP)', url: 'https://docs.google.com/spreadsheets/d/19KkzA32M87u6T6j2DdwUvyz6vKh75QFk3OLsYS1jdMo/edit' },
-    { label: '9.1 Fasilitas Distribusi Sediaan Farmasi (Aktif)', url: 'https://docs.google.com/spreadsheets/d/1YIxV4lVgfwSo3i1Hz3g-sdacbvuxbsqRmx1NEhp33WE/edit' },
-    { label: '9. Fasilitas Distribusi Sediaan Farmasi', url: 'https://docs.google.com/spreadsheets/d/1My9MM9kUeAb7fv-agWT3ESE88BKwaVIrrnqfYQUkHoc/edit' },
-    { label: '10. Sarana Distribusi Pangan Olahan (PIRT)', url: 'https://docs.google.com/spreadsheets/d/1nhwudkiS8X78_DAvRNNONIzKbdhosSZWBXIe4L7vaZI/edit' }
-  ],
-  nazmul: [
-    { label: '7. Sarana Produksi Sediaan Farmasi', url: 'https://docs.google.com/spreadsheets/d/1vEBnp3qftuSqu9muxvmjMg-g6AqUygP4g81l2wsHefE/edit' },
-    { label: '14. Pemenuhan Lab Pengujian UPT (Rekap UPT)', url: `${RHPK_REKAP_BASE}&range=I1` },
-    { label: '18. UMKM Sertifikat CP OBA, Kos & IP-CPPOB', url: 'https://docs.google.com/spreadsheets/d/1R_4qZmy0CebW-vb6TZ_l8k2veVG4i_nZHE862oP8C9M/edit' },
-    { label: 'Pemenuhan Dokumen SAKIP UPT (Rekap UPT)', url: `${RHPK_REKAP_BASE}&range=BO1` },
-    { label: 'Tingkat Efisiensi Anggaran UPT (Rekap UPT)', url: `${RHPK_REKAP_BASE}&range=BS1` }
-  ],
-  vera: [
-    { label: 'Tingkat Efektivitas KIE Wilayah UPT (Rekap UPT)', url: `${RHPK_REKAP_BASE}&range=M1` },
-    { label: '16. Desa Pangan Aman', url: 'https://docs.google.com/spreadsheets/d/1w8pBdRC8L0h-80CxOvIudiAYmPZ_TXK8pQBEQH8gaZg/edit' }
-  ],
-  aziz: [
-    { label: '5.1 Sampel PIRT Berisiko (Aktif)', url: 'https://docs.google.com/spreadsheets/d/1vSex6-7TIsdV7NBhQITzKIczTFuGJjVyy8nbWzwYqEc/edit' },
-    { label: '5. Sampel PIRT Berisiko Ditindaklanjuti', url: 'https://docs.google.com/spreadsheets/d/1T4MxrAo2U8hDguq8cbA_XXPB5w0t-8I9TZLJHWBZHfI/edit' },
-    { label: '11. Iklan Sediaan Farmasi & Pangan Olahan', url: 'https://docs.google.com/spreadsheets/d/1ByAc2YFH8tZeuCT6yMoR0fAxTaaJ12lPbXLWe6a5BbI/edit' },
-    { label: '12. Label Produk Tembakau / Rokok Elektronik', url: 'https://docs.google.com/spreadsheets/d/1ya7IkLbjcR2rycl2tT18pu2LIIeuHtdpgh3Z7XGXLpM/edit' }
-  ],
-  edward: [
-    { label: '18. Keberhasilan Penyidikan Kejahatan Obat & Makanan', url: 'https://docs.google.com/spreadsheets/d/1xdZUA0YBXeyaqD-83P8pNNxxH_l129n5jtLKLFzMd8Q/edit' },
-    { label: '19. Laporan Analisis Kejahatan Obat & Makanan (Rekap UPT)', url: `${RHPK_REKAP_BASE}&range=Q1` }
-  ],
-  muharlinawati: [
-    { label: '4. Sampel KLB Keracunan Pangan Diuji Standar (Rekap UPT)', url: `${RHPK_REKAP_BASE}&range=E1` }
-  ],
-  syamsul: [
-    { label: 'Implementasi Rencana Aksi RB UPT (Rekap UPT)', url: `${RHPK_REKAP_BASE}&range=BK1` }
-  ]
-};
+const RHPK_FORMS_2026 = {"IKU 01":{"url":"https://docs.google.com/spreadsheets/d/1jjnum8qv1CD0Gr1jjZocRu8NkEk_p1e8yS94tovn1z0/edit","spec":[11,"realisasi","1","persentasesampelsediaanfarmasiberisikoyangditindaklanjutisesuaiketentuan",false],"tabs":[["936958098","F","1A. Sampel Obat"],["620092248","F","1B. Sampel OBA"],["288764043","F","1C. Sampel SK"],["790431855","F","1D. Kosmetik"]],"annual":false},"IKU 02":{"url":"https://docs.google.com/spreadsheets/d/1mKBdqXtt9H2Ds3P5kfZsYeFVTYKAXrNFuwt9lPq0h0M/edit","spec":[49,"realisasi","","persentasefasilitaspelayanankesehatanyangtelahmelaporkanktdesokebpomtarget",true],"tabs":[["781135889","AV","Capaian Indikator UPT"]],"annual":true},"IKU 03":{"url":"https://docs.google.com/spreadsheets/d/10UnjkhmhEmTRniIPD3Ndr5w82VZbdKYbYAmVaDKJHpo/edit","spec":[13,"realisasi","3","persentasesampelpanganolahanberisikoyangditindaklanjutisesuaiketentuan",false],"tabs":[["962078533","F","3A. Kesesuaian Target Sampel"],["2073968389","F","3B. Kesesuaian Parameter Uji"],["1059171693","F","3C. Pengambilan keputusan"],["786733693","F","3D. Waktu pengambilan"],["427784364","F","3E. Ketepatan Waktu Pelaporan"],["1523589238","F","3F. Tindak Lanjut sesuai Pedoma"]],"annual":false},"IKU 04":{"url":"https://docs.google.com/spreadsheets/d/1mKBdqXtt9H2Ds3P5kfZsYeFVTYKAXrNFuwt9lPq0h0M/edit","spec":[5,"realisasi","","persentasesampelklbkeracunanpanganyangdiujisesuaistandarolehupttarget",true],"tabs":[["781135889","F","Capaian Indikator UPT"]],"annual":false},"IKU 05":{"url":"https://docs.google.com/spreadsheets/d/1vSex6-7TIsdV7NBhQITzKIczTFuGJjVyy8nbWzwYqEc/edit","spec":[12,"realisasi","5","persentasesampelpirtberisikoyangditindaklanjutisesuaiketentuan",false],"tabs":[["770028608","F","5A. Target Sampel"],["644594440","F","5C. Pengambilan kesimpulan"],["1706195273","F","5B. Parameter Uji"],["667639504","F","5D. Ketepatan Waktu Sampling"],["1106706408","F","5E. Ketepatan Waktu Pelaporan"],["1848810248","F","5F. Tindak Lanjut"]],"annual":false},"IKU 06":{"url":"https://docs.google.com/spreadsheets/d/1eMVFSf5_cUh292-xyVHvP43_C5hAO0MxpjHgoc-kA8M/edit","spec":[8,"realisasi","6","persentasekeputusanrekomendasihasilpengawasansediaanfarmasidanpanganolahanyangditindaklanjutistakeholder",false],"tabs":[["19317663","F","6A. Pelaku Usaha"],["1636166466","F","6B. Lintas Sektor"]],"annual":false},"IKU 07":{"url":"https://docs.google.com/spreadsheets/d/1vEBnp3qftuSqu9muxvmjMg-g6AqUygP4g81l2wsHefE/edit","spec":[10,"sarprodsf","7","persentasesaranaproduksisediaanfarmasiyangdiperiksadanditindaklanjutisesuaiketentuan",false],"tabs":[["1049013520","F","7B. Sarprod OBA"],["1355552184","F","7C. Sarprod SK"],["1902873325","G","7D. Sarprod Kosmetik"]],"annual":false},"IKU 08":{"url":"https://docs.google.com/spreadsheets/d/19KkzA32M87u6T6j2DdwUvyz6vKh75QFk3OLsYS1jdMo/edit","spec":[15,"saranadiperiksaditindaklanjutisesuaiketentuan","8","persentasesaranaproduksipanganolahantermasukirtpyangdiperiksadanditindaklanjutisesuaiketentuan",false],"tabs":[["1653994566","G","8. Sarprod Pangan"]],"annual":false},"IKU 09":{"url":"https://docs.google.com/spreadsheets/d/1YIxV4lVgfwSo3i1Hz3g-sdacbvuxbsqRmx1NEhp33WE/edit","spec":[10,"sardis","9","persentasefasilitasdistribusisediaanfarmasiyangdiperiksadanditindaklanjutisesuaiketentuan",false],"tabs":[["124644526","F","9A. % Sardis Obat"],["209331763","F","9B. % Sardis OBA"],["523963591","F","9C. % Sardis SK"],["1807740941","F","9D. % Sardis Kos"]],"annual":false},"IKU 10":{"url":"https://docs.google.com/spreadsheets/d/1nhwudkiS8X78_DAvRNNONIzKbdhosSZWBXIe4L7vaZI/edit","spec":[15,"sardispo","10","persentasesaranadistribusipanganolahantermasukpirtyangdiperiksasesuaiketentuan",false],"tabs":[["564553390","G","10. Sardis PO"]],"annual":false},"IKU 11":{"url":"https://docs.google.com/spreadsheets/d/1ByAc2YFH8tZeuCT6yMoR0fAxTaaJ12lPbXLWe6a5BbI/edit","spec":[11,"iklansfdanpo","11","persentaseiklansediaanfarmasidanpanganolahanyangdiawasisesuaiketentuan",false],"tabs":[["491615243","F","11A. % Iklan Obat"],["299008876","F","11B. % Iklan Kos"],["1938081983","F","11C. % Iklan OBA"],["453237055","F","11D. % Iklan SK"],["1845135799","G","11E. % Iklan PO"]],"annual":false},"IKU 12":{"url":"https://docs.google.com/spreadsheets/d/1ya7IkLbjcR2rycl2tT18pu2LIIeuHtdpgh3Z7XGXLpM/edit","spec":[8,"realisasi","29","persentaselabelproduktembakaudanataurokokelektronikyangdiawasisesuaistandar",false],"tabs":[["49183833","F","29A. Pemenuhan target"],["816111110","F","29B. Ketepatan waktu"]],"annual":false},"IKU 13":{"url":"https://docs.google.com/spreadsheets/d/1mKBdqXtt9H2Ds3P5kfZsYeFVTYKAXrNFuwt9lPq0h0M/edit","spec":[59,"realisasi","","persentasepemenuhantargetpengendalianamrdiwilayahupttarget",true],"tabs":[["781135889","BH","Capaian Indikator UPT"]],"annual":true},"IKU 14":{"url":"https://docs.google.com/spreadsheets/d/1mKBdqXtt9H2Ds3P5kfZsYeFVTYKAXrNFuwt9lPq0h0M/edit","spec":[9,"realisasi","","nilaipemenuhanlabpengujiansediaanfarmasidanpanganolahanuptsesuaistandarkemampuanlaboratoriumtarget",true],"tabs":[["781135889","J","Capaian Indikator UPT"]],"annual":false},"IKU 15":{"url":"https://docs.google.com/spreadsheets/d/1mKBdqXtt9H2Ds3P5kfZsYeFVTYKAXrNFuwt9lPq0h0M/edit","spec":[43,"realisasi","","persentasekabupatenkotayangdidampingidalampencapaiankabupatenkotatarget",true],"tabs":[["781135889","AP","Capaian Indikator UPT"]],"annual":true},"IKU 16":{"url":"https://docs.google.com/spreadsheets/d/1mKBdqXtt9H2Ds3P5kfZsYeFVTYKAXrNFuwt9lPq0h0M/edit","spec":[13,"realisasi","","tingkatefektivitaskiesediaanfarmasidanpanganolahandiwilayahkerjaupttarget",true],"tabs":[["781135889","N","Capaian Indikator UPT"]],"annual":false},"IKU 17":{"url":"https://docs.google.com/spreadsheets/d/1R_4qZmy0CebW-vb6TZ_l8k2veVG4i_nZHE862oP8C9M/edit","spec":[9,"realisasi","18","persentaseumkmyangdidampingidanmemperolehrekomendasisertifikatcarapembuatanobakosyangbaikdanatauipcppob",false],"tabs":[["623291590","G","18A. UMKM Pangan Olahan"],["803555099","G","18B. UMKM OBA"],["673847658","G","18C. UMKM KOS"]],"annual":false},"IKU 18":{"url":"https://docs.google.com/spreadsheets/d/1xdZUA0YBXeyaqD-83P8pNNxxH_l129n5jtLKLFzMd8Q/edit","spec":[20,"keberhasilanperkara","19","persentasekeberhasilanpenyidikankejahatansediaanfarmasidanpanganolahan",false],"tabs":[["482357172","I","19. Perkara"]],"annual":false},"IKU 19":{"url":"https://docs.google.com/spreadsheets/d/1mKBdqXtt9H2Ds3P5kfZsYeFVTYKAXrNFuwt9lPq0h0M/edit","spec":[17,"realisasi","","persentaselaporananalisiskejahatansediaanfarmasidanpanganolahanyangdiselesaikansesuaistandartarget",true],"tabs":[["781135889","R","Capaian Indikator UPT"]],"annual":false},"IKU 20":{"url":"https://docs.google.com/spreadsheets/d/1mKBdqXtt9H2Ds3P5kfZsYeFVTYKAXrNFuwt9lPq0h0M/edit","spec":[21,"realisasi","","indekspelayananpublikupttarget",true],"tabs":[["781135889","V","Capaian Indikator UPT"]],"annual":true},"IKU 21":{"url":"https://docs.google.com/spreadsheets/d/1mKBdqXtt9H2Ds3P5kfZsYeFVTYKAXrNFuwt9lPq0h0M/edit","spec":[37,"realisasi","","indeksmanajemenrisikouptbpomtarget",true],"tabs":[["781135889","AL","Capaian Indikator UPT"]],"annual":true},"IKU 22":{"url":"https://docs.google.com/spreadsheets/d/1mKBdqXtt9H2Ds3P5kfZsYeFVTYKAXrNFuwt9lPq0h0M/edit","spec":[63,"realisasi","","persentaseimplementasirencanaaksireformasibirokrasidilingkupupttarget",true],"tabs":[["781135889","BL","Capaian Indikator UPT"]],"annual":false},"IKU 23":{"url":"https://docs.google.com/spreadsheets/d/1mKBdqXtt9H2Ds3P5kfZsYeFVTYKAXrNFuwt9lPq0h0M/edit","spec":[67,"realisasi","","persentasepemenuhandokumensakipuptsesuaistandartarget",true],"tabs":[["781135889","BP","Capaian Indikator UPT"]],"annual":false},"IKU 24":{"url":"https://docs.google.com/spreadsheets/d/1mKBdqXtt9H2Ds3P5kfZsYeFVTYKAXrNFuwt9lPq0h0M/edit","spec":[71,"realisasi","","tingkatefisiensipenggunaananggaranupttarget",true],"tabs":[["781135889","BT","Capaian Indikator UPT"]],"annual":false}};
 
 const ST_REFERENCE = 'ST KP.09.01.14C.03.26.59 (20 Jan 2026)';
 
@@ -2399,7 +2375,7 @@ function switchPeriod(newPeriod) {
     state.logs  = JSON.parse(JSON.stringify(snap.logs || []));
   } else {
     state.caput = state.caput.map(x => ({ ...x, realisasiVol: 0, pcro: 0, realisasiAnggaran: 0, status: 'belum', updatedAt: '-', kendala: '', catatanReviewer: '' }));
-    state.rhpk  = state.rhpk.map(x => ({ ...x, checks: { tabulasi: false, rumus: false, bukti: false, simetris: false }, status: 'belum', updatedAt: '-', liveFilled: 0, liveTotal: (RHPK_INDICATOR_LINKS[x.teamId] || []).length, liveIndicators: [], catatanPic: '', catatanReviewer: '' }));
+    state.rhpk  = state.rhpk.map(x => ({ ...x, checks: { tabulasi: false, rumus: false, bukti: false, simetris: false }, status: 'belum', updatedAt: '-', liveFilled: 0, liveTotal: assignedForms(x.teamId).filter(f=>!f.later).length, liveIndicators: [], catatanPic: '', catatanReviewer: '' }));
     state.rapk  = state.rapk.map(x => ({ ...x, _hasValue:false, realisasi: 0, status: 'belum', updatedAt: '-', kendala: '', rtl: '', catatanReviewer: '' }));
     state.logs  = [{ time: nowStamp().slice(0, 12), actor: 'Sistem LUNGGI', action: `Membuka periode ${newPeriod} — menyinkronkan data langsung dari Google Sheets...` }];
   }
@@ -2889,7 +2865,7 @@ function detectCaputMonthCols(headerRow) {
 }
 
 // Validasi masukan 2026. Tidak menyimpan isi sumber di kode aplikasi.
-const map26={"teams":{"nanda":[[11,"realisasi","1","persentasesampelsediaanfarmasiberisikoyangditindaklanjutisesuaiketentuan",false],[13,"realisasi","3","persentasesampelpanganolahanberisikoyangditindaklanjutisesuaiketentuan",false],[8,"realisasi","6","persentasekeputusanrekomendasihasilpengawasansediaanfarmasidanpanganolahanyangditindaklanjutistakeholder",false],[15,"saranadiperiksaditindaklanjutisesuaiketentuan","8","persentasesaranaproduksipanganolahantermasukirtpyangdiperiksadanditindaklanjutisesuaiketentuan",false],[10,"sardis","9","persentasefasilitasdistribusisediaanfarmasiyangdiperiksadanditindaklanjutisesuaiketentuan",false],[9,"sardis","9","persentasefasilitasdistribusisediaanfarmasiyangdiperiksadanditindaklanjutisesuaiketentuan",false],[15,"sardispo","10","persentasesaranadistribusipanganolahantermasukpirtyangdiperiksasesuaiketentuan",false]],"nazmul":[[10,"sarprodsf","7","persentasesaranaproduksisediaanfarmasiyangdiperiksadanditindaklanjutisesuaiketentuan",false],[9,"realisasi","","nilaipemenuhanlabpengujiansediaanfarmasidanpanganolahanuptsesuaistandarkemampuanlaboratoriumtarget",true],[9,"realisasi","18","persentaseumkmyangdidampingidanmemperolehrekomendasisertifikatcarapembuatanobakosyangbaikdanatauipcppob",false],[67,"realisasi","","persentasepemenuhandokumensakipuptsesuaistandartarget",true],[71,"realisasi","","tingkatefisiensipenggunaananggaranupttarget",true]],"vera":[[13,"realisasi","","tingkatefektivitaskiesediaanfarmasidanpanganolahandiwilayahkerjaupttarget",true],[11,"realisasi","16","jumlahdesapanganaman",false]],"aziz":[[12,"realisasi","5","persentasesampelpirtberisikoyangditindaklanjutisesuaiketentuan",false],[12,"realisasi","5","persentasesampelpirtberisikoyangditindaklanjutisesuaiketentuan",false],[11,"iklansfdanpo","11","persentaseiklansediaanfarmasidanpanganolahanyangdiawasisesuaiketentuan",false],[8,"realisasi","29","persentaselabelproduktembakaudanataurokokelektronikyangdiawasisesuaistandar",false]],"edward":[[20,"keberhasilanperkara","19","persentasekeberhasilanpenyidikankejahatansediaanfarmasidanpanganolahan",false],[17,"realisasi","","persentaselaporananalisiskejahatansediaanfarmasidanpanganolahanyangdiselesaikansesuaistandartarget",true]],"muharlinawati":[[5,"realisasi","","persentasesampelklbkeracunanpanganyangdiujisesuaistandarolehupttarget",true]],"syamsul":[[63,"realisasi","","persentaseimplementasirencanaaksireformasibirokrasidilingkupupttarget",true]]},"cap":{"3165.AEA.001":["sambas","laporananalisiskejahatanobatdanmakanankoordinasisambas"],"3165.BAH.001":["sertifikasisambas","keputusansertifikasilayananpubliksertifikasisambas"],"3165.BDC.001":["lokasambas","masyarakatyangditingkatkanpengetahuannyamelaluikielokasambas"],"3165.BIA.001":["lokasambas","labelproduktembakaudanataurokokelektronikyangdiperiksalokasambas"],"3165.BKB.001":["pemantauanproduk1laporan","laporankoordinasipengawasanobatdanmakananpemantauanproduk"],"3165.BMB.001":["sambas","layananinformasikeamanandanmutuobatdanmakanankomunikasipubliksambas"],"3165.CAB.001":["saranabidangkesehatan24unit","saranapengawasanobatdanmakananperalatanfasilitasperkantoran"],"3165.CAN.001":["lokasambas","perangkatpengolahdatadankomunikasilokasambas"],"3165.PDD.001":["standarisasilembaga1lembaga","laboratoriumpengawasanobatdanmakanansesuaistandarkemampuanlab"],"3165.QCD.U30":["sambas","perkaradibidangpenyidikanobatdanmakanansambas"],"3165.QDC.002":["sambas","fasilitaspelayanankesehatanrspkmklinikdiberikankiefarmakovigilanssambas"],"3165.QDG.001":["sambas","umkmyangdidampingidalampemenuhanstandarolehuptsambas"],"3165.QIA.001":["targetedpemeriksaansambas","sampelmakananyangdiperiksaolehupttargetedsambas"],"3165.QIA.002":["targetedpemeriksaansambas","sampelobatobakosmetiksuplemenkesehatandiperiksatargetedsambas"],"3165.QIC.001":["saranaproduksisambas","saranaproduksiobatdanmakananyangdiperiksaolehuptsambas"],"3165.QIC.004":["saranadistribusisambas","saranadistribusiobatobakosmetikskmakanandiperiksasambas"],"6384.EBA.994":["layananperkantoran1layanan","layananperkantoranlokasambas"]},"rap":{"IKU 01":"persentasesampelsediaanfarmasiberisikoyangditindaklanjutisesuaiketentuan","IKU 02":"persentasefasilitaspelayanankesehatanyangtelahmelaporkanktdeso","IKU 03":"persentasesampelpanganolahanberisikoyangditindaklanjutisesuaiketentuan","IKU 04":"persentasesampelklbkeracunanpanganyangdiujisesuaistandar","IKU 05":"persentasesampelpirtberisikoyangditindaklanjutisesuaiketentuan","IKU 06":"persentasekeputusanrekomendasihasilpengawasansediaanfarmasidanpanganolahanyangditindaklanjutiolehstakeholder","IKU 07":"persentasesaranaproduksisediaanfarmasiyangdiperiksadanditindaklanjutisesuaiketentuan","IKU 08":"persentasesaranaproduksipanganolahanyangdiperiksadanditindaklanjutisesuaiketentuan","IKU 09":"persentasefasilitasdistribusisediaanfarmasiyangdiperiksadanditindaklanjutisesuaiketentuan","IKU 10":"persentasesaranadistribusipanganolahanyangdiperiksadanditindaklanjutisesuaiketentuan","IKU 11":"persentaseiklansediaanfarmasidanpanganolahanyangdiawasisesuaiketentuan","IKU 12":"persentaselabelproduktembakaudanataurokokelektronikyangdiawasisesuaistandar","IKU 13":"persentasepemenuhantargetpengendalianamrdiwilayahupt","IKU 14":"nilaipemenuhanlabpengujiansediaanfarmasidanpanganolahanuptsesuaistandarkemampuanlaboratorium","IKU 15":"persentasekabupatenkotayangdidampingidalampencapaiankabupatenkotapanganaman","IKU 16":"tingkatefektivitaskiesediaanfarmasidanpanganolahandiwilayahkerjaupt","IKU 17":"persentaseumkmyangdidampingidanmemperolehrekomendasisertifikatcarapembuatanobakosyangbaikdanatauipcppobpanganolahan","IKU 18":"persentasekeberhasilanpenyidikankejahatansediaanfarmasidanpanganolahandiupt","IKU 19":"persentaselaporananalisiskejahatansediaanfarmasidanpanganolahanyangdiselesaikansesuaistandar","IKU 20":"indekspelayananpublikupt","IKU 21":"indeksmanajemenrisikouptbpom","IKU 22":"persentaseimplementasirencanaaksireformasibirokrasidilingkupupt","IKU 23":"persentasepemenuhandokumensakipuptsesuaistandar","IKU 24":"tingkatefisiensipenggunaananggaranupt"}};
+const map26={"cap":{"3165.AEA.001":["sambas","laporananalisiskejahatanobatdanmakanankoordinasisambas"],"3165.BAH.001":["sertifikasisambas","keputusansertifikasilayananpubliksertifikasisambas"],"3165.BDC.001":["lokasambas","masyarakatyangditingkatkanpengetahuannyamelaluikielokasambas"],"3165.BIA.001":["lokasambas","labelproduktembakaudanataurokokelektronikyangdiperiksalokasambas"],"3165.BKB.001":["pemantauanproduk1laporan","laporankoordinasipengawasanobatdanmakananpemantauanproduk"],"3165.BMB.001":["sambas","layananinformasikeamanandanmutuobatdanmakanankomunikasipubliksambas"],"3165.CAB.001":["saranabidangkesehatan24unit","saranapengawasanobatdanmakananperalatanfasilitasperkantoran"],"3165.CAN.001":["lokasambas","perangkatpengolahdatadankomunikasilokasambas"],"3165.PDD.001":["standarisasilembaga1lembaga","laboratoriumpengawasanobatdanmakanansesuaistandarkemampuanlab"],"3165.QCD.U30":["sambas","perkaradibidangpenyidikanobatdanmakanansambas"],"3165.QDC.002":["sambas","fasilitaspelayanankesehatanrspkmklinikdiberikankiefarmakovigilanssambas"],"3165.QDG.001":["sambas","umkmyangdidampingidalampemenuhanstandarolehuptsambas"],"3165.QIA.001":["targetedpemeriksaansambas","sampelmakananyangdiperiksaolehupttargetedsambas"],"3165.QIA.002":["targetedpemeriksaansambas","sampelobatobakosmetiksuplemenkesehatandiperiksatargetedsambas"],"3165.QIC.001":["saranaproduksisambas","saranaproduksiobatdanmakananyangdiperiksaolehuptsambas"],"3165.QIC.004":["saranadistribusisambas","saranadistribusiobatobakosmetikskmakanandiperiksasambas"],"6384.EBA.994":["layananperkantoran1layanan","layananperkantoranlokasambas"]},"rap":{"IKU 01":"persentasesampelsediaanfarmasiberisikoyangditindaklanjutisesuaiketentuan","IKU 02":"persentasefasilitaspelayanankesehatanyangtelahmelaporkanktdeso","IKU 03":"persentasesampelpanganolahanberisikoyangditindaklanjutisesuaiketentuan","IKU 04":"persentasesampelklbkeracunanpanganyangdiujisesuaistandar","IKU 05":"persentasesampelpirtberisikoyangditindaklanjutisesuaiketentuan","IKU 06":"persentasekeputusanrekomendasihasilpengawasansediaanfarmasidanpanganolahanyangditindaklanjutiolehstakeholder","IKU 07":"persentasesaranaproduksisediaanfarmasiyangdiperiksadanditindaklanjutisesuaiketentuan","IKU 08":"persentasesaranaproduksipanganolahanyangdiperiksadanditindaklanjutisesuaiketentuan","IKU 09":"persentasefasilitasdistribusisediaanfarmasiyangdiperiksadanditindaklanjutisesuaiketentuan","IKU 10":"persentasesaranadistribusipanganolahanyangdiperiksadanditindaklanjutisesuaiketentuan","IKU 11":"persentaseiklansediaanfarmasidanpanganolahanyangdiawasisesuaiketentuan","IKU 12":"persentaselabelproduktembakaudanataurokokelektronikyangdiawasisesuaistandar","IKU 13":"persentasepemenuhantargetpengendalianamrdiwilayahupt","IKU 14":"nilaipemenuhanlabpengujiansediaanfarmasidanpanganolahanuptsesuaistandarkemampuanlaboratorium","IKU 15":"persentasekabupatenkotayangdidampingidalampencapaiankabupatenkotapanganaman","IKU 16":"tingkatefektivitaskiesediaanfarmasidanpanganolahandiwilayahkerjaupt","IKU 17":"persentaseumkmyangdidampingidanmemperolehrekomendasisertifikatcarapembuatanobakosyangbaikdanatauipcppobpanganolahan","IKU 18":"persentasekeberhasilanpenyidikankejahatansediaanfarmasidanpanganolahandiupt","IKU 19":"persentaselaporananalisiskejahatansediaanfarmasidanpanganolahanyangdiselesaikansesuaistandar","IKU 20":"indekspelayananpublikupt","IKU 21":"indeksmanajemenrisikouptbpom","IKU 22":"persentaseimplementasirencanaaksireformasibirokrasidilingkupupt","IKU 23":"persentasepemenuhandokumensakipuptsesuaistandar","IKU 24":"tingkatefisiensipenggunaananggaranupt"}};
 const cleanKey=v=>String(v??'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const sameKey=(a,b)=>cleanKey(a)===cleanKey(b);
 function verifySheet(pass,msg){if(!pass)throw new Error(msg)}
@@ -3142,24 +3118,27 @@ async function syncLiveRhpkForMonth(mIdx,yr,cacheMap,state,lines){
  const month=MONTH_LIST_ID[mIdx],seen=new Set(),stamp='Live · '+formatWibClock(new Date()).short.slice(0,5)+' WIB';
  verifySheet(state.rhpk.length===7,'Jumlah tim RHPK berubah');
  const tasks=state.rhpk.map(async item=>{
-  const id=item.teamId,links=RHPK_INDICATOR_LINKS[id],spec=map26.teams[id];
-  verifySheet(!seen.has(id)&&spec&&links?.length===spec.length,'Pemetaan tim RHPK berubah');seen.add(id);
+  const id=item.teamId,links=assignedForms(id,state.rapk);
+  verifySheet(!seen.has(id)&&links.length>0,'Pemetaan tim RHPK berubah');seen.add(id);
   const indicators=await Promise.all(links.map(async(ind,i)=>{
-   const [col,header,code,name,shared]=spec[i],info=extractGoogleSheetInfo(ind.url),m=shared?3:4;
-   const rows=await fetchGvizRows(info.id,shared?{gid:info.gid}:{},cacheMap).catch(()=>{throw new Error(ind.label+' • sumber tidak dapat dibaca')});
+   const [col,header,code,name,shared]=ind.spec,info=extractGoogleSheetInfo(ind.url),m=shared?3:4;
+   const rows=await fetchGvizRows(info.id,shared?{gid:ind.tabs[0][0]}:{},cacheMap).catch(()=>{throw new Error(ind.label+' • sumber tidak dapat dibaca')});
    const h=rows[0]||[];
-   verifySheet(cleanKey(h[m]).startsWith('bulan')&&sameKey(h[col],header)&&(!shared||sameKey(h[col-1],name)),ind.label+' • judul kolom berubah');
+   verifySheet(cleanKey(h[m]).startsWith('bulan')&&sameKey(h[col],header)&&(!shared||sameKey(h[col-(['IKU 02','IKU 15'].includes(ind.code)?3:1)],name)),ind.label+' • judul kolom berubah');
    verifySheet(rows.length>=13&&MONTH_LIST_ID.every(n=>rows.slice(1).some(r=>sameKey(r[m],n))),ind.label+' • bulan tidak lengkap');
    const matches=rows.slice(1).filter(r=>sameKey(r[m],month)&&String(r[shared?1:0]).trim()==='13C'&&cleanKey(r[shared?2:1]).endsWith('sambas')&&(shared||(String(r[2]).trim()===code&&sameKey(r[3],name))));
    verifySheet(matches.length===1&&matches[0].length>col,ind.label+' • baris bulan/unit hilang atau ganda');
-   const val=String(matches[0][col]??'').trim(),num=numberCell(val,ind.label);
-   const annual=num===null&&shared&&/akhir tahun/i.test(matches[0][col+1]||'')&&['','-'].includes(matches[0][col-1]);
-   return {label:ind.label,filled:num!==null||annual,val:num!==null?val:annual?'Akhir Thn':'',auditCol:col}
+   const row=matches[0],raw=String(row[col]??'').trim();
+   const deferred=ind.annual && mIdx!==11;
+   const ratio=ind.code==='IKU 02'||ind.code==='IKU 15';
+   if(ratio) verifySheet(sameKey(h[col-3],name)&&sameKey(h[col],'realisasi'),ind.label+' • kolom rasio berubah');
+   const emptyRatio=ratio && /^#DIV\/0!$/i.test(raw) && [row[col-2],row[col-1]].every(v=>!v||v==='-');
+   const num=deferred||emptyRatio?null:numberCell(raw,ind.label);
+   return {code:ind.code,label:ind.label,filled:num!==null,deferred,val:deferred?'Akhir Thn':num===null?'':raw,auditCol:col}
   }));
-  const filled=indicators.filter(x=>x.filled).length;
-  item.liveIndicators=indicators;item.liveFilled=filled;item.liveTotal=item.indikatorCount=links.length;
-  item.status=filled===links.length?'terverifikasi':filled?'proses':'belum';
-  const inds=links;
+  const inds=indicators.filter(x=>!x.deferred),filled=inds.filter(x=>x.filled).length;
+  item.liveIndicators=indicators;item.liveFilled=filled;item.liveTotal=inds.length;item.indikatorCount=links.length;
+  item.status=filled===inds.length?'terverifikasi':filled?'proses':'belum';
   item.checks = {
     tabulasi: filled > 0,
     rumus: filled >= Math.ceil(inds.length / 2),
@@ -3180,10 +3159,11 @@ function reconcile(stage,m,results){
  const all=results.every(r=>r.status==='fulfilled');
  if(!all)return ['Pemeriksaan silang tertunda sampai seluruh sumber terbaca.'];
  const rapk=new Map(stage.rapk.map(x=>[Number(x.kode.slice(-2)),x]));
- const pairs={nanda:[1,3,6,8,9,null,10],nazmul:[7,14,17,23,24],vera:[16,null],aziz:[5,null,11,12],edward:[18,19],muharlinawati:[4],syamsul:[22]};
+
  for(const item of stage.rhpk){
   item.liveIndicators.forEach((ind,i)=>{
-   const code=pairs[item.teamId][i],a=rapk.get(code);
+   if(ind.deferred)return;
+   const code=Number(ind.code.slice(-2)),a=rapk.get(code);
    if(!a||(!a._hasValue&&!ind.filled))return;
    const val=parseNumId(ind.val);
    if(!a._hasValue||val===null||Math.abs(val-a.realisasi)>.005)notes.push(a.kode+' · '+ind.label+' • RHPK '+(ind.val||'kosong')+' / RAPK '+(a._hasValue?a.realisasi:'kosong'))
@@ -3262,7 +3242,7 @@ async function syncAllLiveFromGoogleSheets(opts={}){
     verifySheet(links.length===1&&extractGoogleSheetInfo(links[0].url)?.id===extractGoogleSheetInfo(OFFICIAL_URLS[k]).id,'Periksa ID sumber');
    }
    const result=await fn(m,yr,cache,stage,lines);
-   verifySheet(result.ok&&lines.length===({rapk:24,caput:17,rhpk:22})[k],'Sumber tidak lengkap');
+   verifySheet(result.ok&&lines.length===({rapk:24,caput:17,rhpk:24})[k],'Sumber tidak lengkap');
    return lines
   }));
   if(token!==auditRun||ref!==state||state.currentPeriod!==p||sourceStamp()!==before||ledger().frozen){if(token===auditRun&&!ledger().frozen){rt.status='error';setTimeout(()=>syncAllLiveFromGoogleSheets({silent:true}),500)}return}
@@ -5443,11 +5423,34 @@ function renderCaput() {
   `;
 }
 
+function assignedForms(team,items=state.rapk){
+ if(getActiveYear()!==2026)return [];
+ return items.filter(x=>x.teamId===team && RHPK_FORMS_2026[x.kode] && sameKey(x.nama,map26.rap[x.kode]) && items.filter(y=>y.kode===x.kode).length===1)
+  .map(x=>{
+    const form=RHPK_FORMS_2026[x.kode];
+    return {...form,code:x.kode,name:x.nama,label:x.kode+' · '+x.nama,later:form.annual && getPeriodMonthIdx()!==11};
+  }).sort((a,b)=>a.code.localeCompare(b.code));
+}
+function renderFormLink(form,live){
+ const month=form.annual?11:getPeriodMonthIdx();
+ const row=month+(form.spec[4]?3:2);
+ const url=tab=>esc(form.url+'#gid='+tab[0]+'&range='+tab[1]+row);
+ const status=form.later?'Desember':!live?'Isi':live.filled?'Terisi':'Belum diisi';
+ const tone=form.later||!live?'blue':live.filled?'green':'gold';
+ const title='Buka pengisian '+form.code+' · '+MONTH_LIST_ID[month]+' 2026';
+ const tabs=form.tabs;
+ const extra=tabs.length<2?'':`<details class="rh-tabs"><summary>Bagian pengisian (${tabs.length})</summary><div>${tabs.map(t=>`<a href="${url(t)}" target="_blank" rel="noopener noreferrer" title="${esc(title+' · '+t[2])}">${esc(t[2])} ↗</a>`).join('')}</div></details>`;
+ return `<div class="rh-entry" style="--rh-color:var(--accent-${tone});--rh-bg:var(--accent-${tone}-bg)">
+   <a class="rh-direct" data-code="${esc(form.code)}" href="${url(tabs[0])}" target="_blank" rel="noopener noreferrer" title="${esc(title+' · '+tabs[0][2])}">
+    <b>${esc(form.code)}</b><span>${esc(form.name)}</span><small>${status} ↗</small>
+   </a>${extra}</div>`;
+}
+
 function renderRhpk() {
   const list = state.rhpk.filter(x => {
     if (ui.rhpkTeam !== 'all' && x.teamId !== ui.rhpkTeam) return false;
     if (ui.rhpkStatus !== 'all' && x.status !== ui.rhpkStatus) return false;
-    if (ui.rhpkSearch && !(`${x.judul} ${getTeam(x.teamId).name}`).toLowerCase().includes(ui.rhpkSearch.toLowerCase())) return false;
+    if (ui.rhpkSearch && !cleanKey([getTeam(x.teamId).pic,...assignedForms(x.teamId).map(f=>f.label)].join(' ')).includes(cleanKey(ui.rhpkSearch))) return false;
     return true;
   });
   return `
@@ -5455,10 +5458,10 @@ function renderRhpk() {
       ${renderCategoryLinkBanner('rhpk')}
       <div class="card card-pad no-print" style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
         <div style="display:flex; flex-wrap:wrap; gap:8px; flex:1;">
-          <input class="input" style="min-width:220px;" type="search" value="${esc(ui.rhpkSearch)}" oninput="ui.rhpkSearch=this.value; renderMain()" placeholder="Cari kertas kerja RHPK..." />
+          <input class="input" style="min-width:220px;" type="search" value="${esc(ui.rhpkSearch)}" oninput="ui.rhpkSearch=this.value; renderMain()" placeholder="Cari ketua tim atau IKU..." />
           <select class="select" onchange="ui.rhpkTeam=this.value; renderMain()">
             <option value="all" ${ui.rhpkTeam === 'all' ? 'selected' : ''}>Semua Tim Kerja</option>
-            ${state.teams.map(t => `<option value="${t.id}" ${ui.rhpkTeam === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}
+            ${state.teams.map(t => `<option value="${t.id}" ${ui.rhpkTeam === t.id ? 'selected' : ''}>${esc(t.pic)}</option>`).join('')}
           </select>
           <select class="select" onchange="ui.rhpkStatus=this.value; renderMain()">
             <option value="all" ${ui.rhpkStatus === 'all' ? 'selected' : ''}>Semua Status</option>
@@ -5466,7 +5469,6 @@ function renderRhpk() {
           </select>
         </div>
         <div style="display:flex; flex-wrap:wrap; gap:6px;">
-          <button class="btn btn-sm" onclick="syncAllLiveFromGoogleSheets({ silent: false, reason: 'rhpk-btn' })" title="Cek status pengisian terbaru langsung dari seluruh spreadsheet RHPK">🔄 Sinkron Live RHPK</button>
           <button class="btn btn-success" onclick="openAddModal('rhpk')">+ Tambah Kertas Kerja</button>
         </div>
       </div>
@@ -5475,9 +5477,10 @@ function renderRhpk() {
         ${list.map(item => {
           const t = getTeam(item.teamId), c = getTeamColor(item.teamId);
           const driveHref = (item.sheetUrl && /^https?:\/\//i.test(String(item.sheetUrl))) ? item.sheetUrl : OFFICIAL_URLS.rhpk;
-          const indLinks = RHPK_INDICATOR_LINKS[item.teamId] || [{ label: 'Buka Folder Drive RHPK', url: driveHref, iconType: 'drive' }];
-          const liveInds = Array.isArray(item.liveIndicators) ? item.liveIndicators : [];
-          const hasLive = typeof item.liveFilled === 'number' && typeof item.liveTotal === 'number' && item.liveTotal > 0;
+          const indLinks = assignedForms(item.teamId);
+          const liveInds = readAudit().groups.rhpk?.at ? (item.liveIndicators||[]) : [];
+          const hasLive = indLinks.length && indLinks.every(f=>liveInds.some(v=>v.code===f.code));
+          const ordered=indLinks.slice().sort((a,b)=>Number(a.later)-Number(b.later));
           return `
             <article class="tilt-card card card-pad" style="display:flex; flex-direction:column; gap:14px;">
               <div class="tilt-glare"></div>
@@ -5488,33 +5491,16 @@ function renderRhpk() {
                     ${renderAvatar(t.pic, 40, t.id, true)}
                     <div style="min-width:0;">
                       <div style="font-size:12px; font-weight:700; color:${c.hex};">${esc(t.name)} · <span style="color:var(--text-muted); font-weight:500;">${esc(t.pic)}</span></div>
-                      <h3 style="margin:3px 0 0; font-size:14.5px; font-weight:800;">${esc(item.judul)}</h3>
+                      <h3 style="margin:3px 0 0; font-size:14.5px; font-weight:800;">${indLinks.length} IKU · ${esc(state.currentPeriod)}</h3>
                       <div style="font-size:11.5px; color:${hasLive && item.liveFilled >= item.liveTotal ? 'var(--accent-green)' : 'var(--text-muted)'}; font-weight:${hasLive ? '700' : '500'}; margin-top:3px;">
-                        ${hasLive ? `● ${item.liveFilled}/${item.liveTotal} indikator aktif terisi untuk ${esc(state.currentPeriod)} (Live Sheets)` : `${indLinks.length} indikator aktif Loka POM Sambas`}
+                        ${hasLive ? `● ${item.liveFilled}/${item.liveTotal} indikator aktif terisi` : 'Pengisian melalui Google Sheets'}
                       </div>
                     </div>
                   </div>
-                  ${badge(item.status)}
                 </div>
-
-                ${item.catatanReviewer ? `<div style="background:var(--surface-subtle); border:1px solid var(--border); border-radius:10px; padding:9px 11px; font-size:12px;"><strong>Catatan Perencana:</strong> <span style="color:var(--text-muted)">${esc(item.catatanReviewer)}</span></div>` : ''}
-
-                <div style="display:flex; flex-direction:column; gap:6px;">
-                  <div style="font-size:11px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.04em;">Indikator Aktif Loka POM Sambas (Terisi s.d. November · Live Cek)</div>
-                  <div style="display:flex; flex-wrap:wrap; gap:6px;">
-                    ${indLinks.map((ind, idx) => {
-                      const li = liveInds[idx];
-                      const chipBg = li ? (li.filled ? 'var(--accent-green-bg)' : 'var(--accent-gold-bg)') : 'var(--accent-blue-bg)';
-                      const chipBorder = li ? (li.filled ? 'var(--accent-green-border)' : 'var(--accent-gold-border)') : 'var(--accent-blue-border)';
-                      const statusIcon = li ? (li.filled ? '<span style="color:var(--accent-green); font-weight:800;">✓</span>' : '<span style="color:var(--accent-gold); font-weight:800;">○</span>') : '';
-                      return `
-                      <a href="${esc(ind.url)}" target="_blank" rel="noopener noreferrer" title="${esc(ind.label)}${li && li.val ? ` · Nilai: ${esc(li.val)}` : ''}" style="display:inline-flex; align-items:center; gap:5px; padding:5px 10px; border-radius:8px; background:${chipBg}; border:1px solid ${chipBorder}; color:var(--text); text-decoration:none; font-size:11px; font-weight:600; max-width:100%; cursor:pointer;">
-                        ${statusIcon || linkBrandIcon(ind.iconType || 'sheets', 14)}
-                        <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:295px;">${esc(ind.label)}</span>
-                        <span style="color:var(--accent-green); font-size:10px;">↗</span>
-                      </a>`;
-                    }).join('')}
-                  </div>
+                <div>
+                  <div class="lg-raw-caption"><span class="lg-period-sub">Pilih IKU untuk mengisi</span></div>
+                  <div class="rh-forms">${ordered.map(ind=>renderFormLink(ind,liveInds.find(v=>v.code===ind.code))).join('') || 'Belum ada pemetaan untuk periode ini.'}</div>
                 </div>
               </div>
 
@@ -6545,7 +6531,7 @@ function renderMain() {
         if(!group?.at&&getActiveYear()===2026&&group?.error){
           const retry=document.createElement('button');retry.className='btn btn-sm';retry.textContent='Coba lagi';retry.onclick=()=>syncAllLiveFromGoogleSheets();
           warn.append(' ',retry);
-          if(!plan){
+          if(!plan && !(state.activeTab==='rhpk' && getActiveYear()===2026)){
           const manual=document.createElement('button');manual.className='btn btn-sm';manual.textContent='Lihat data lokal belum tervalidasi';
           const blocks=[...wrap.children].slice(2);
           for(const child of blocks){child.dataset.oldDisplay=child.style.display;child.style.setProperty('display','none','important')}
@@ -7403,7 +7389,7 @@ SOFTWARE.
       if(!input.getAttribute('aria-label')&&input.previousElementSibling?.tagName==='LABEL')input.setAttribute('aria-label',input.previousElementSibling.textContent);
     });
     const q=one('input[type="search"]',main);
-    if(q)q.setAttribute('aria-label','Cari kertas kerja RHPK');
+    if(q)q.setAttribute('aria-label','Cari ketua tim atau IKU');
     if(which==='settings'&&!one('.lg-classic-mobile',main)){
       const alt=el('button','lg-classic-mobile btn',ico('Undo2')+'Tampilan awal');
       alt.onclick=switchLook;
@@ -7668,10 +7654,10 @@ function decorate(){
   h.querySelector('.lg-reports').after(h.querySelector('.lg-calendar'));
   layout();
  }
- const grid=main.querySelector('[data-lg-tab="rhpk"] .scene-3d.grid-2')|| (main.dataset.lgTab==='rhpk'?main.querySelector('.scene-3d.grid-2'):null);
+ const grid=main.querySelector('[data-lg-tab="rhpk"] .scene-3d.grid-2')|| (state.activeTab==='rhpk'?main.querySelector('.scene-3d.grid-2'):null);
  if(grid&&!grid.dataset.lx&&grid.querySelector('article')){
   grid.dataset.lx='1';
-  const bar=document.createElement('div');bar.className='lx-ui lx-tools';bar.innerHTML='<b>Progres tim kerja</b>';
+  const bar=document.createElement('div');bar.className='lx-ui lx-tools';bar.innerHTML='<b>Progres tim kerja</b>';bar.title=ST_REFERENCE;
   const cards=btn('Kartu',()=>mode(false)),rows=btn('Daftar',()=>mode(true));
   function mode(v){list=v;grid.classList.toggle('lx-list',v);cards.setAttribute('aria-pressed',!v);rows.setAttribute('aria-pressed',v)}
   bar.append(cards,rows);grid.before(bar);mode(list);
