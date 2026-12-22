@@ -3732,7 +3732,7 @@ function getAllEmployees() {
   // Profil galeri di luar penugasan IKU. Dahulukan data tim bila ada.
   for (const [name, role] of [
     ['Agus Wahyudi, S.Si., Apt.', 'Kepala Loka POM'],
-    ['Winalia Batuara', 'Pegawai']
+    ['Winalia Batuara', 'Anggota Tim Kerja']
   ]) {
     const key = personKey(name);
     if (!map.has(key)) map.set(key, {key, name, role, jabatan: 'Loka POM di Kabupaten Sambas',
@@ -5685,7 +5685,7 @@ function launchWa() {
 function renderSettings() {
   const allEmp = getAllEmployees();
   const customCount = allEmp.filter(e => hasCustomPhoto(e.name)).length;
-  const shownEmp = allEmp.filter(e => ui.photoFilter === 'all' ? true : ui.photoFilter === 'ketua' ? e.isKetua : !e.isKetua && e.ikuJoined > 0);
+  const shownEmp = allEmp.filter(e => ui.photoFilter === 'all' ? true : ui.photoFilter === 'ketua' ? e.isKetua : e.role === 'Anggota Tim Kerja');
 
   return `
     <div class="animate-3d" style="display:flex; flex-direction:column; gap:18px;">
@@ -5774,7 +5774,7 @@ function renderSettings() {
             <span class="badge tabular" style="background:rgba(16,185,129,0.14); color:#059669;">${customCount}/${allEmp.length} Foto Asli</span>
             <button class="btn btn-sm ${ui.photoFilter === 'all' ? 'btn-primary' : ''}" onclick="ui.photoFilter='all'; renderMain()">Semua (${allEmp.length})</button>
             <button class="btn btn-sm ${ui.photoFilter === 'ketua' ? 'btn-primary' : ''}" onclick="ui.photoFilter='ketua'; renderMain()">Ketua (${allEmp.filter(e => e.isKetua).length})</button>
-            <button class="btn btn-sm ${ui.photoFilter === 'anggota' ? 'btn-primary' : ''}" onclick="ui.photoFilter='anggota'; renderMain()">Anggota (${allEmp.filter(e => !e.isKetua && e.ikuJoined > 0).length})</button>
+            <button class="btn btn-sm ${ui.photoFilter === 'anggota' ? 'btn-primary' : ''}" onclick="ui.photoFilter='anggota'; renderMain()">Anggota (${allEmp.filter(e => e.role === 'Anggota Tim Kerja').length})</button>
           </div>
         </div>
         <div class="card-pad">
