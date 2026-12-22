@@ -1584,11 +1584,7 @@ tbody tr:hover { background: color-mix(in srgb, var(--surface-subtle) 50%, trans
 .rh-entry{border-radius:10px;background:var(--rh-bg);min-width:0}
 #main-content .rh-direct{display:grid;grid-template-columns:auto 1fr auto;align-items:baseline;padding:11px;gap:8px;color:var(--text);font-size:.86rem;font-weight:600;line-height:1.45;text-decoration:none}
 .rh-direct b,.rh-direct small{color:var(--rh-color);white-space:nowrap;font-size:.8rem;font-weight:700}
-.rh-direct:hover span,.rh-direct:focus-visible span,.rh-tabs a:hover{text-decoration:underline}
-.rh-tabs{padding:0 12px 9px;font-size:.8rem}
-.rh-tabs summary{color:var(--text);cursor:pointer;font-weight:600}
-.rh-tabs>div{display:flex;flex-wrap:wrap;gap:6px;padding-top:8px}
-#main-content .rh-tabs a{width:auto!important;background:var(--surface);color:var(--text);font-weight:600;text-decoration:none;padding:7px;border-radius:7px}
+.rh-direct:hover span,.rh-direct:focus-visible span{text-decoration:underline}
 @media(max-width:650px){#main-content .rh-direct{grid-template-columns:1fr auto}.rh-direct span{grid-column:1/-1;grid-row:2}}
 </style>
 
@@ -2288,7 +2284,7 @@ function renderCategoryLinkBanner(category) {
 
 const ui = {
   caputTeam: 'all', caputStatus: 'all', caputSearch: '',
-  rhpkTeam: 'all',  rhpkStatus: 'all',  rhpkSearch: '',
+  rhpkTeam: 'all',
   rapkTeam: 'all',  rapkStatus: 'all',  rapkSearch: '',
   waMode: 'grup',   waTargetTeam: 'edward',
   photoFilter: 'all'
@@ -4068,9 +4064,9 @@ const EXTRA_TAB_META = {
 
 function setTab(id, teamFilter = null) {
   state.activeTab = id;
+  if (id === 'rhpk') ui.rhpkTeam = teamFilter || 'all';
   if (teamFilter) {
     if (id === 'caput') ui.caputTeam = teamFilter;
-    if (id === 'rhpk')  ui.rhpkTeam = teamFilter;
     if (id === 'rapk')  ui.rapkTeam = teamFilter;
   }
   saveState(); render();
@@ -5439,40 +5435,20 @@ function renderFormLink(form,live){
  const tone=form.later||!live?'blue':live.filled?'green':'gold';
  const title='Buka pengisian '+form.code+' · '+MONTH_LIST_ID[month]+' 2026';
  const tabs=form.tabs;
- const extra=tabs.length<2?'':`<details class="rh-tabs"><summary>Bagian pengisian (${tabs.length})</summary><div>${tabs.map(t=>`<a href="${url(t)}" target="_blank" rel="noopener noreferrer" title="${esc(title+' · '+t[2])}">${esc(t[2])} ↗</a>`).join('')}</div></details>`;
  return `<div class="rh-entry" style="--rh-color:var(--accent-${tone});--rh-bg:var(--accent-${tone}-bg)">
    <a class="rh-direct" data-code="${esc(form.code)}" href="${url(tabs[0])}" target="_blank" rel="noopener noreferrer" title="${esc(title+' · '+tabs[0][2])}">
     <b>${esc(form.code)}</b><span>${esc(form.name)}</span><small>${status} ↗</small>
-   </a>${extra}</div>`;
+   </a></div>`;
 }
 
 function renderRhpk() {
   const list = state.rhpk.filter(x => {
     if (ui.rhpkTeam !== 'all' && x.teamId !== ui.rhpkTeam) return false;
-    if (ui.rhpkStatus !== 'all' && x.status !== ui.rhpkStatus) return false;
-    if (ui.rhpkSearch && !cleanKey([getTeam(x.teamId).pic,...assignedForms(x.teamId).map(f=>f.label)].join(' ')).includes(cleanKey(ui.rhpkSearch))) return false;
     return true;
   });
   return `
     <div class="animate-3d" style="display:flex; flex-direction:column; gap:16px; padding-bottom:84px;">
       ${renderCategoryLinkBanner('rhpk')}
-      <div class="card card-pad no-print" style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
-        <div style="display:flex; flex-wrap:wrap; gap:8px; flex:1;">
-          <input class="input" style="min-width:220px;" type="search" value="${esc(ui.rhpkSearch)}" oninput="ui.rhpkSearch=this.value; renderMain()" placeholder="Cari ketua tim atau IKU..." />
-          <select class="select" onchange="ui.rhpkTeam=this.value; renderMain()">
-            <option value="all" ${ui.rhpkTeam === 'all' ? 'selected' : ''}>Semua Tim Kerja</option>
-            ${state.teams.map(t => `<option value="${t.id}" ${ui.rhpkTeam === t.id ? 'selected' : ''}>${esc(t.pic)}</option>`).join('')}
-          </select>
-          <select class="select" onchange="ui.rhpkStatus=this.value; renderMain()">
-            <option value="all" ${ui.rhpkStatus === 'all' ? 'selected' : ''}>Semua Status</option>
-            ${Object.entries(STATUS_META).map(([k, m]) => `<option value="${k}" ${ui.rhpkStatus === k ? 'selected' : ''}>${m.label}</option>`).join('')}
-          </select>
-        </div>
-        <div style="display:flex; flex-wrap:wrap; gap:6px;">
-          <button class="btn btn-success" onclick="openAddModal('rhpk')">+ Tambah Kertas Kerja</button>
-        </div>
-      </div>
-
       <div class="scene-3d grid-2">
         ${list.map(item => {
           const t = getTeam(item.teamId), c = getTeamColor(item.teamId);
@@ -7388,8 +7364,6 @@ SOFTWARE.
     all('input,select,textarea',main).forEach(input=>{
       if(!input.getAttribute('aria-label')&&input.previousElementSibling?.tagName==='LABEL')input.setAttribute('aria-label',input.previousElementSibling.textContent);
     });
-    const q=one('input[type="search"]',main);
-    if(q)q.setAttribute('aria-label','Cari ketua tim atau IKU');
     if(which==='settings'&&!one('.lg-classic-mobile',main)){
       const alt=el('button','lg-classic-mobile btn',ico('Undo2')+'Tampilan awal');
       alt.onclick=switchLook;
