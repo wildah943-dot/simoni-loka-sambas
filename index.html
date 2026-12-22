@@ -3083,6 +3083,12 @@ async function syncLiveRapkForMonth(mIdx, yr, cacheMap, state, lines) {
   // Validasi ketat: pastikan tab yang dikembalikan Google benar-benar tab bulan terpilih
   const headerBanner = (rows[0] || []).join(' ').toUpperCase();
   const isCorrectMonthTab = headerBanner.includes(monthName.toUpperCase());
+  if (mIdx === 11 && yr === 2026) {
+    const title = cleanKey(rows[0][0]);
+    verifySheet(title.includes('desember') && title.includes('lokapomdikabupatensambas') &&
+      title.includes('tahun2026') && !MONTH_LIST_ID.slice(0,11).some(m=>title.includes(cleanKey(m))),
+      'Tab Desember 2026 belum tersedia atau judulnya tidak sesuai');
+  }
   const stamp = `Live · ${formatWibClock(new Date()).short.slice(0, 5)} WIB`;
 
   verifySheet(isCorrectMonthTab&&headerBanner.includes('SAMBAS')&&headerBanner.includes(String(yr))&&sameKey(rows[0][4],'target tahun '+yr)&&sameKey(rows[0][5],'target bulanan')&&sameKey(rows[0][6],'realisasi sd '+monthName),'Periksa tab RAPK '+monthName+' '+yr+' • bulan/unit/kolom tidak sesuai');
@@ -3095,6 +3101,10 @@ async function syncLiveRapkForMonth(mIdx, yr, cacheMap, state, lines) {
     verifySheet(found.length===1&&sameKey(item.nama,map26.rap[item.kode])&&found[0].length>=12,item.kode+' • periksa nama atau duplikasi');
     const r=found[0];
     numberCell(r[4],item.kode,true);numberCell(r[5],item.kode);numberCell(r[6],item.kode);
+    if(mIdx===11 && yr===2026){
+      numberCell(r[5],item.kode+' • target B12',true);
+      verifySheet((parseNumId(r[6]) ?? 0)>=0,item.kode+' • realisasi negatif');
+    }
     const tgtThn = parseNumId(r[4]);
     const rawTgtBln = String(r[5] || '').trim();
     const tgtBln = parseNumId(rawTgtBln);
@@ -3573,6 +3583,10 @@ function recalcRapkPreview() {
   const cap = tgt > 0 && real > 0 ? (real / tgt) * 100 : 0;
   const el = document.getElementById('rapk-formula-meter');
   if (!el) return;
+  if(state.currentPeriod==='Desember 2026' && tgt>0 && real===0){
+    el.textContent=document.getElementById('f-real').value===''?'Capaian — · Realisasi belum diisi':'Capaian 0,0%';
+    return;
+  }
   const tone = cap >= 100 ? '#10b981' : cap >= 85 ? '#0284c7' : cap > 0 ? '#e11d48' : 'var(--text-muted)';
   const msg = cap >= 100 ? '✓ Target periode tercapai / melampaui (≥ 100%)' : cap >= 85 ? 'ℹ️ Mendekati target (85%–99,9%) — Pantau akselerasi' : cap > 0 ? '⚠️ Deviasi capaian (< 85%) — Wajib mengisi Analisis Kendala & RTL!' : 'Belum ada realisasi yang diinput.';
   el.innerHTML = `
@@ -5518,11 +5532,24 @@ function renderRhpk() {
   `;
 }
 
+// Hanya untuk tampilan. Jangan masukkan target rencana ke arsip realisasi.
+function rapkPlanOnly(){
+  return getActiveYear()===2026 && state.currentPeriod==='Desember 2026' && unavailable('rapk');
+}
+function rapkPlannedRow(x){
+  const ref=RAPK_2026_TARGETS[x.id];
+  const match=ref && sameKey(x.id,x.kode) && map26.rap[x.kode] && sameKey(x.nama,map26.rap[x.kode]);
+  const targets=match ? ref.bulanan : Array(12).fill(null);
+  return {...x, targetTahun:match ? ref.tahun : '', targetBulanan:targets,
+    targetPeriode:targets[11], realisasi:null, _hasValue:false};
+}
 function renderRapk() {
   const mIdx = getPeriodMonthIdx();
   const mCode = RAPK_MONTH_SHORT[mIdx] || 'B12';
   const mName = RAPK_MONTH_NAMES[mIdx] || 'Des';
-  const list = state.rapk || [];
+  const planned = rapkPlanOnly();
+  const dec = state.currentPeriod==='Desember 2026';
+  const list = planned ? state.rapk.map(rapkPlannedRow) : state.rapk || [];
 
   return `
     <div class="animate-3d" style="display:flex; flex-direction:column; gap:16px; padding-bottom:84px;">
@@ -5534,7 +5561,7 @@ function renderRapk() {
             <h2 class="card-title">Capaian RAPK · ${state.rapk.length} Indikator Kinerja Utama (PK ${getActiveYear()})</h2>
             <p class="card-sub">${getActiveYear() === 2026 ? `Sesuai ${PK_REFERENCE} &amp; RAPK 2026` : `Target PK &amp; RAPK Tahun ${getActiveYear()}`} · Ganti bulan di atas untuk lihat target B01–B12</p>
           </div>
-          <span class="badge tabular" style="background:var(--accent-gold-bg); color:var(--accent-gold);">${list.length} / ${state.rapk.length} IKU · ${mCode} (${mName})</span>
+          <span class="badge tabular" style="background:var(--accent-gold-bg); color:var(--accent-gold);">${planned ? list.length+' IKU · Target' : dec ? list.filter(x=>x._hasValue).length+' / '+list.length+' terisi' : list.length+' / '+state.rapk.length+' IKU'} · ${mCode} (${mName})</span>
         </div>
         <div class="table-wrap">
           <table>
@@ -5570,8 +5597,8 @@ function renderRapk() {
                       <div style="font-weight:700; color:${hasMonthTgt ? 'var(--accent-blue)' : 'var(--text-muted)'};">${hasMonthTgt ? fmtRapkVal(tgtBulan, esc(x.satuan)) : '—'}</div>
                       <button class="btn btn-sm no-print" style="margin-top:3px; padding:1px 6px; font-size:10px; border:1px solid var(--border); background:transparent; color:var(--text-muted);" onclick="openItemModal('rapk','${x.id}')">B01–B12</button>
                     </td>
-                    <td class="text-right tabular" style="font-weight:700; white-space:nowrap;">${(x.realisasi > 0 || x._hasValue) ? fmtRapkVal(x.realisasi, esc(x.satuan)) : '—'}</td>
-                    <td class="text-right tabular" style="font-weight:800; color:${col}; white-space:nowrap;">${!hasMonthTgt ? '<span style="color:var(--text-muted); font-weight:600; font-size:11px;">Akhir Thn</span>' : (cap > 0 || x._hasValue ? `${cap.toFixed(1)}%` : 'Belum')}</td>
+                    <td class="text-right tabular" style="font-weight:700; white-space:nowrap;">${(dec ? x._hasValue : x.realisasi > 0 || x._hasValue) ? fmtRapkVal(x.realisasi, esc(x.satuan)) : '—'}</td>
+                    <td class="text-right tabular" style="font-weight:800; color:${col}; white-space:nowrap;">${planned || (dec && !x._hasValue) ? '—' : !hasMonthTgt ? '<span style="color:var(--text-muted); font-weight:600; font-size:11px;">Akhir Thn</span>' : (cap > 0 || x._hasValue ? `${cap.toFixed(1)}%` : 'Belum')}</td>
                   </tr>`;
               }).join('')}
             </tbody>
@@ -5884,8 +5911,10 @@ function closeModal() { document.getElementById('modal-root').classList.remove('
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
 document.getElementById('modal-root').addEventListener('click', e => { if (e.target.id === 'modal-root') closeModal(); });
 
-function openItemModal(type, id) {
-  const item = state[type].find(x => x.id === id); if (!item) return;
+function openItemModal(type, id, localEdit=false) {
+  let item = state[type].find(x => x.id === id); if (!item) return;
+  const plan = type==='rapk' && rapkPlanOnly() && !localEdit;
+  if(plan) item=rapkPlannedRow(item);
   const isP = state.role === 'perencana';
   const tOpts = state.teams.map(t => `<option value="${t.id}" ${t.id === item.teamId ? 'selected' : ''}>${esc(t.name)}</option>`).join('');
   const sOpts = Object.entries(STATUS_META).map(([k, m]) => `<option value="${k}" ${k === item.status ? 'selected' : ''}>${m.label}</option>`).join('');
@@ -5957,18 +5986,19 @@ function openItemModal(type, id) {
           ${anggotaHtml ? `<div><strong>Anggota Tim (${item.anggota.length} orang · klik foto untuk ubah):</strong>${anggotaHtml}</div>` : ''}
         </div>` : ''}
       ${monthGridHtml}
-      <div class="grid-2">
+      ${plan ? '<p>Target rencana B12 · Realisasi dan capaian Desember belum tervalidasi.</p>' : `<div class="grid-2">
         <div><label class="field-label">Ketua Tim Kerja</label><select id="f-team" class="select" style="width:100%">${tOpts}</select></div>
         <div><label class="field-label">Target Tahun ${getActiveYear()} (${esc(item.satuan)})</label><input id="f-tgt-tahun" class="input tabular" style="width:100%" type="number" step="0.01" value="${tgtTahun}"/></div>
         <div><label class="field-label">Target ${mCode} (${mName}) (${esc(item.satuan)})</label><input id="f-tgt" oninput="recalcRapkPreview()" class="input tabular" style="width:100%" type="number" step="0.01" placeholder="Kosong jika target akhir tahun" value="${tgtBulan === null || tgtBulan === undefined ? '' : tgtBulan}"/></div>
-        <div><label class="field-label">Realisasi s.d. Bulan Ini</label><input id="f-real" oninput="recalcRapkPreview()" class="input tabular" style="width:100%" type="number" step="0.01" value="${item.realisasi}"/></div>
+        <div><label class="field-label">Realisasi s.d. Bulan Ini</label><input id="f-real" oninput="recalcRapkPreview()" class="input tabular" style="width:100%" type="number" step="0.01" value="${state.currentPeriod==='Desember 2026'&&!item._hasValue&&!item.realisasi?'':item.realisasi}"/></div>
       </div>
       <div id="rapk-formula-meter" class="formula-meter"></div>
       <div><label class="field-label">Tautan Bukti Dukung</label><input id="f-url" class="input" style="width:100%" value="${esc(item.buktiUrl)}"/></div>
       <div><label class="field-label">Analisis Kendala / Deviasi</label><textarea id="f-kendala" class="textarea" rows="2">${esc(item.kendala)}</textarea></div>
       <div><label class="field-label">Catatan Perencana</label><textarea id="f-rev" class="textarea" rows="2">${esc(item.catatanReviewer)}</textarea></div>
-    `, `<button class="btn" onclick="closeModal()">Batal</button><button class="btn btn-primary" onclick="saveRapk('${item.id}', null, event)">Simpan Perubahan</button>`);
-    recalcRapkPreview();
+      `}
+    `, plan ? `<button class="btn" onclick="openItemModal('rapk','${item.id}',true)">Lihat data lokal belum tervalidasi</button><button class="btn btn-primary" onclick="closeModal()">Tutup</button>` : `<button class="btn" onclick="closeModal()">Batal</button><button class="btn btn-primary" onclick="saveRapk('${item.id}', null, event)">Simpan Perubahan</button>`);
+    if(!plan) recalcRapkPreview();
   }
 }
 
@@ -6507,14 +6537,20 @@ function renderMain() {
       if(wrap){
         const warn=document.createElement('div');warn.className='card card-pad';
         warn.textContent=msg+' • '+(group?.error||'Menunggu sinkronisasi')+' • '+state.currentPeriod;
+        const plan = state.activeTab==='rapk' && rapkPlanOnly();
+        if(plan){
+          warn.textContent=(group?.error?.startsWith('Tab Desember') ? 'Menunggu pengisian RAPK Desember 2026' : group?.error || 'Memeriksa sumber Desember 2026')+' · Target B12 dari matriks RAPK 2026 di LUNGGI. Tanda — berarti data belum tersedia atau belum tervalidasi.';
+        }
         wrap.prepend(warn);
         if(!group?.at&&getActiveYear()===2026&&group?.error){
           const retry=document.createElement('button');retry.className='btn btn-sm';retry.textContent='Coba lagi';retry.onclick=()=>syncAllLiveFromGoogleSheets();
           warn.append(' ',retry);
+          if(!plan){
           const manual=document.createElement('button');manual.className='btn btn-sm';manual.textContent='Lihat data lokal belum tervalidasi';
           const blocks=[...wrap.children].slice(2);
           for(const child of blocks){child.dataset.oldDisplay=child.style.display;child.style.setProperty('display','none','important')}
           manual.onclick=()=>{for(const child of blocks)child.style.display=child.dataset.oldDisplay;manual.remove()};warn.append(' ',manual)
+          }
         }
       }
     }
