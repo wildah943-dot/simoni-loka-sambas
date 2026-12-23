@@ -2212,7 +2212,7 @@ function ensureStateShape(obj) {
 }
 
 
-// Nilai master resmi per ID, khusus tahun 2026.
+// Nilai master resmi per ID, berlaku mulai tahun 2026.
 const masterLabels2026 = {
   "source": {
     "link-caput": "BBPOM Pontianak",
@@ -2231,14 +2231,37 @@ const masterLabels2026 = {
     "syamsul": "Tata Usaha"
   }
 };
+// Tambahkan revisi berdasarkan tahun mulai berlaku agar arsip lama tetap sama.
+// Format revisi: {year: 2028, source: {...}, fungsi: {...}}. Urutkan dari tahun terlama.
+const masterRevisions = [{year: 2026, ...masterLabels2026}];
+// ID hasil impor Surat Tugas dapat berbeda dari ID master.
+const masterTeamNames = new Map([
+  ['nanda siska yasinta','nanda'], ['nazmul asri','nazmul'],
+  ['vera yuniar','vera'], ['abdul aziz','aziz'],
+  ['edward parulian samosir','edward'], ['edward p. samosir','edward'],
+  ['muharlinawati','muharlinawati'], ['muhammad syamsul rizal','syamsul'],
+  ['m. syamsul rizal','syamsul']
+]);
+function masterValue(field,id) {
+  const year=getActiveYear();
+  if(!id || year<2026) return;
+  const alias=field==='fungsi' && year>2026
+    ? masterTeamNames.get(personKey(state.teams?.find(t=>t.id===id)?.pic)) : null;
+  for(let i=masterRevisions.length-1;i>=0;i--) {
+    const revision=masterRevisions[i], values=revision[field];
+    if(year<revision.year || !values) continue;
+    if(Object.hasOwn(values,id)) return values[id];
+    if(alias && Object.hasOwn(values,alias)) return values[alias];
+  }
+}
 function fixedMasterField(field,id) {
-  return getActiveYear()===2026 && Object.hasOwn(masterLabels2026[field],id);
+  return masterValue(field,id)!==undefined;
 }
 function applyMasterLabels() {
-  if(getActiveYear()!==2026) return;
   for(const [field,rows] of [['source',state.portalLinks],['fungsi',state.teams]]) {
     for(const row of rows||[]) {
-      if(fixedMasterField(field,row.id)) row[field]=masterLabels2026[field][row.id];
+      const value=masterValue(field,row.id);
+      if(value!==undefined) row[field]=value;
     }
   }
 }
