@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>LUNGGI · Digital Workspace Perencanaan | Loka POM di Kabupaten Sambas</title>
-  <meta name="description" content="LUNGGI Digital Workspace Perencanaan — Monitoring pelaporan rutin awal bulan (Capaian Output, Kertas Kerja RHPK, Capaian RAPK, LKj Interim & Evaluasi Internal) Loka POM di Kabupaten Sambas — Badan POM RI." />
+  <meta name="description" content="LUNGGI Digital Workspace Perencanaan — Monitoring pelaporan rutin awal bulan (Capaian Output, Kertas Kerja RHPK, Capaian RAPK, Lapkin Interim & Evaluasi Internal) Loka POM di Kabupaten Sambas — Badan POM RI." />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 68'%3E%3Cpath d='M32 3L7 12v19c0 16 10.6 30 25 34 14.4-4 25-18 25-34V12L32 3z' fill='%23003B73' stroke='%2300A651' stroke-width='3'/%3E%3Cpath d='M32 7.5L11.5 15v15.5c0 13.2 8.7 24.8 20.5 28.4 11.8-3.6 20.5-15.2 20.5-28.4V15L32 7.5z' fill='%23ffffff'/%3E%3Cpath d='M18 33c3 9 8.5 16 14 20 8-7 13-19 15-34l-6 4c-2.5 11-7 19-12 22-4-2-7.5-6-11-12z' fill='%23003B73'/%3E%3Cpath d='M35 49c6-7 10.5-17 12.5-30l3.5-2c-2 15-7.5 26-16 32z' fill='%2300A651'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -1808,7 +1808,7 @@ function createDefaultEvalInternal() {
   return [
     { id: 'ev-1', kode: 'EV-01', area: 'Evaluasi Perencanaan Kinerja (Renstra, RKT & PK 2026)', pic: 'Nazmul Asri, S.Si.', teamId: 'nazmul', bobot: 30, skor: 24.0, status: 'terverifikasi', link: OFFICIAL_URLS.eval, temuan: 'Cascading IKU ke 30 Tim Kerja sudah lengkap sesuai ST 2026.' },
     { id: 'ev-2', kode: 'EV-02', area: 'Evaluasi Pengukuran Kinerja (Caput SAKTI & Capaian RAPK)', pic: 'Wilda Hasanah, S.A.P.', teamId: 'nazmul', bobot: 30, skor: 24.5, status: 'terverifikasi', link: OFFICIAL_URLS.eval, temuan: 'Pemantauan berkala awal bulan berjalan konsisten melalui LUNGGI.' },
-    { id: 'ev-3', kode: 'EV-03', area: 'Evaluasi Pelaporan Kinerja (LKj Interim & Kertas Kerja RHPK)', pic: 'Muhammad Syamsul Rizal, A.Md.', teamId: 'syamsul', bobot: 15, skor: 11.5, status: 'proses', link: OFFICIAL_URLS.eval, temuan: 'Perlu melengkapi narasi analisis kendala pada 2 RO dengan gap PCRO.' },
+    { id: 'ev-3', kode: 'EV-03', area: 'Evaluasi Pelaporan Kinerja (Lapkin Interim & Kertas Kerja RHPK)', pic: 'Muhammad Syamsul Rizal, A.Md.', teamId: 'syamsul', bobot: 15, skor: 11.5, status: 'proses', link: OFFICIAL_URLS.eval, temuan: 'Perlu melengkapi narasi analisis kendala pada 2 RO dengan gap PCRO.' },
     { id: 'ev-4', kode: 'EV-04', area: 'Evaluasi Akuntabilitas & Maturitas Manajemen Risiko (MR)', pic: 'Nazmul Asri, S.Si.', teamId: 'nazmul', bobot: 10, skor: 7.8, status: 'menunggu', link: OFFICIAL_URLS.eval, temuan: 'Pemantauan mitigasi risiko triwulanan sedang diverifikasi.' },
     { id: 'ev-5', kode: 'EV-05', area: 'Audit Silang, SPIP & Efektivitas Tindak Lanjut CAPA', pic: 'Nanda Siska Yasinta, S.T', teamId: 'nanda', bobot: 10, skor: 7.5, status: 'proses', link: OFFICIAL_URLS.eval, temuan: 'Verifikasi bukti penutupan CAPA hasil pengawasan internal.' },
     { id: 'ev-6', kode: 'EV-06', area: 'Evaluasi LKE Zona Integritas (WBK/WBBM) & Laporan Final', pic: 'apt. Vera Yuniar, S.Farm.', teamId: 'vera', bobot: 5, skor: 4.2, status: 'belum', link: OFFICIAL_URLS.eval, temuan: 'Kompilasi laporan hasil evaluasi internal untuk Kepala Loka.' }
@@ -2215,7 +2215,7 @@ function renderPortalLinksSection() {
     caput: { pct: Math.round((s.caputValid / Math.max(1, s.caputTotal)) * 100), info: `${s.caputValid}/${s.caputTotal} RO Valid · PCRO ${s.avgPcro.toFixed(0)}%`, glow: '#38bdf8' },
     rhpk:  { pct: Math.round((s.rhpkValid / Math.max(1, s.rhpkTotal)) * 100), info: `${s.rhpkValid}/${s.rhpkTotal} Tim Valid · Google Drive RHPK`, glow: '#00C462' },
     rapk:  { pct: Math.round((s.rapkValid / Math.max(1, s.rapkTotal)) * 100), info: `${s.rapkValid}/${s.rapkTotal} IKU Valid · Rata-rata ${s.avgRapk.toFixed(0)}%`, glow: '#00d46a' },
-    lkj_interim: { pct: Math.round((lkjValid / Math.max(1, lkjList.length)) * 100), info: `${lkjValid}/${lkjList.length} Komponen LKj · Google Docs`, glow: '#38bdf8' },
+    lkj_interim: { pct: Math.round((lkjValid / Math.max(1, lkjList.length)) * 100), info: `${lkjValid}/${lkjList.length} Komponen Lapkin · Google Docs`, glow: '#38bdf8' },
     eval_internal: { pct: Math.round((evValid / Math.max(1, evList.length)) * 100), info: `${evValid}/${evList.length} Area Evaluasi · Google Docs`, glow: '#00C462' }
   };
   return `
@@ -2928,7 +2928,7 @@ function auditMessage(){
 function auditPanel(){
  const v=readAudit(),l=ledger();
  return '<details id="audit-details" class="card card-pad"><summary style="cursor:pointer;font-weight:700">Validasi data · '+esc(state.currentPeriod)+'</summary><p class="card-sub">Pemeriksaan otomatis sumber. Terisi tidak membuktikan persetujuan petugas. Tanda — berarti belum ada salinan tervalidasi.</p>'+
- '<p class="card-sub">Periksa juga kecocokan periode dokumen LKj dan Evaluasi. Empat RO tanpa nama Sambas pada baris sumber (BKB, CAB, PDD, EBA) mengikuti pemetaan semula. Anggaran pada menu Output mengikuti rumus lama, belum dicocokkan dengan sumber keuangan.</p>'+
+ '<p class="card-sub">Periksa juga kecocokan periode dokumen Lapkin dan Evaluasi. Empat RO tanpa nama Sambas pada baris sumber (BKB, CAB, PDD, EBA) mengikuti pemetaan semula. Anggaran pada menu Output mengikuti rumus lama, belum dicocokkan dengan sumber keuangan.</p>'+
  (v.notes||[]).map(x=>'<p style="font-size:13px">'+esc(x)+'</p>').join('')+
  auditGroups.map(k=>{
   const g=v.groups[k]||{};
@@ -4067,7 +4067,7 @@ const NAV_ITEMS = [
     icon: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>' },
   { id: 'rapk', label: 'Capaian RAPK', sub: 'Monitoring Indikator Kinerja Utama (IKU) & Target RAPK Bulanan (B01–B12)', color: '#7dd3fc', grad: 'linear-gradient(135deg,#004B8D,#008E46)',
     icon: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>' },
-  { id: 'lkj_interim', label: 'Laporan Kinerja Interim', sub: 'Monitoring Penyusunan & Reviu Laporan Kinerja (LKj) Interim Triwulanan · Loka POM Sambas', color: '#38bdf8', grad: 'linear-gradient(135deg,#00529B,#00A651)',
+  { id: 'lkj_interim', label: 'Lapkin Interim', sub: 'Monitoring Penyusunan & Reviu Lapkin Interim Triwulanan · Loka POM Sambas', color: '#38bdf8', grad: 'linear-gradient(135deg,#00529B,#00A651)',
     icon: '<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>' },
   { id: 'eval_internal', label: 'Laporan Evaluasi Internal', sub: 'Pemantauan Evaluasi AKIP/SAKIP Internal, Manajemen Risiko, CAPA & Zona Integritas', color: '#4ade80', grad: 'linear-gradient(135deg,#003B73,#00A651)',
     icon: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/>' },
@@ -4174,7 +4174,7 @@ function renderChrome() {
         ${state.portalLinks.filter(l => ['lkj_interim','eval_internal'].includes(l.category)).slice(0, 2).map(lk => `
           <a href="${esc(lk.url)}" target="_blank" rel="noopener" title="${esc(lk.title)}" style="display:flex; align-items:center; justify-content:center; gap:5px; padding:6px 6px; border-radius:10px; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.12); color:#f1f5f9; text-decoration:none; font-size:10.5px; font-weight:600;">
             ${linkBrandIcon(lk.iconType, 16)}
-            <span>${esc(lk.category === 'lkj_interim' ? 'LKj Interim' : 'Evaluasi')}</span>
+            <span>${esc(lk.category === 'lkj_interim' ? 'Lapkin Interim' : 'Evaluasi')}</span>
           </a>
         `).join('')}
       </div>`;
@@ -4216,7 +4216,7 @@ function collectLkjDeviations() {
         ketua: getTeam(x.teamId).pic, cap: Number(cap.toFixed(1)),
         targetTxt: `${x.targetVol} ${x.satuan}`,
         realTxt: `${x.realisasiVol} ${x.satuan}`,
-        note: (isRealNote(x.kendala) ? x.kendala : (x.catatanReviewer || 'Progres RO di bawah 85% — perlu catatan kendala untuk Bab III LKj.')).trim()
+        note: (isRealNote(x.kendala) ? x.kendala : (x.catatanReviewer || 'Progres RO di bawah 85% — perlu catatan kendala untuk Bab III Lapkin.')).trim()
       });
     }
   });
@@ -4227,7 +4227,7 @@ function collectLkjDeviations() {
 function copyLkjDeviationNotes() {
   const devs = collectLkjDeviations();
   const lines = [
-    `BAHAN ANALISIS KENDALA & DEVIASI (BAB III LKj INTERIM)`,
+    `BAHAN ANALISIS KENDALA & DEVIASI (BAB III Lapkin INTERIM)`,
     `Unit Kerja : Loka POM di Kabupaten Sambas`,
     `Periode    : ${state.currentPeriod}`,
     `--------------------------------------------------`
@@ -4244,7 +4244,7 @@ function copyLkjDeviationNotes() {
   }
   const txt = lines.join('\n');
   if (navigator.clipboard?.writeText) {
-    navigator.clipboard.writeText(txt).then(() => showToast('Bahan analisis Bab III LKj berhasil disalin!', 'success')).catch(() => showToast('Gagal menyalin otomatis.', 'warning'));
+    navigator.clipboard.writeText(txt).then(() => showToast('Bahan analisis Bab III Lapkin berhasil disalin!', 'success')).catch(() => showToast('Gagal menyalin otomatis.', 'warning'));
   } else {
     showToast('Browser tidak mendukung salin otomatis.', 'warning');
   }
@@ -4384,7 +4384,7 @@ function renderOverview() {
   const lkjPending = (state.lkjInterim || []).filter(x => x.status !== 'terverifikasi').length;
   const evalPending = (state.evalInternal || []).filter(x => x.status !== 'terverifikasi').length;
 
-  // Bahan Analisis LKj Interim (IKU / RO < 85% atau berkendala)
+  // Bahan Analisis Lapkin Interim (IKU / RO < 85% atau berkendala)
   const devs = collectLkjDeviations();
 
   const liveBadgeText = liveSheetsRuntime.status === 'syncing'
@@ -4551,7 +4551,7 @@ function renderOverview() {
           <div class="cycle-item ${isTriwulan ? 'active' : ''}">
             <div style="min-width:0;">
               <div style="font-size:12.5px; font-weight:800; color:${isTriwulan ? 'var(--accent-gold)' : 'var(--accent-blue)'};">2. Siklus Triwulanan (Jan, Apr, Jul, Okt)</div>
-              <div style="font-size:11.5px; color:var(--text-muted); margin-top:2px;">Penyusunan <strong>Laporan Kinerja (LKj) Interim</strong> &amp; Evaluasi Simetris</div>
+              <div style="font-size:11.5px; color:var(--text-muted); margin-top:2px;">Penyusunan <strong>Lapkin Interim</strong> &amp; Evaluasi Simetris</div>
             </div>
             <button type="button" class="btn btn-sm" onclick="setTab('lkj_interim')">${lkjPending ? `${lkjPending} bab` : '✓ Tuntas'}</button>
           </div>
@@ -4568,7 +4568,7 @@ function renderOverview() {
         <div class="card card-pad" style="display:flex; flex-direction:column; gap:10px; border-top:3px solid #18365c;">
           <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
             <div style="min-width:0;">
-              <h3 class="card-title" style="margin:0;">📝 Bahan Analisis LKj Interim</h3>
+              <h3 class="card-title" style="margin:0;">📝 Bahan Analisis Lapkin Interim</h3>
               <p class="card-sub" style="margin-top:2px;">Otomatis mengumpulkan IKU/RO &lt; 85% atau berkendala (${devs.length} item)</p>
             </div>
             <button type="button" class="btn btn-sm no-print" style="flex-shrink:0;" onclick="copyLkjDeviationNotes()" title="Salin seluruh catatan deviasi untuk Bab III Laporan Kinerja Interim">📋 Salin Bab III</button>
@@ -6209,7 +6209,7 @@ function renderLkjInterim() {
       ${renderCategoryLinkBanner('lkj_interim')}
       <section class="grid-4">
         <div class="card card-pad">
-          <div style="font-size:11.5px; color:var(--text-muted); font-weight:600;">Progres LKj Interim</div>
+          <div style="font-size:11.5px; color:var(--text-muted); font-weight:600;">Progres Lapkin Interim</div>
           <div class="kpi-val tabular" style="color:var(--accent-green);">${pct}%</div>
           <div style="font-size:12px; color:var(--text-muted); margin-top:4px;">${valid} dari ${list.length} komponen tuntas</div>
         </div>
@@ -6224,7 +6224,7 @@ function renderLkjInterim() {
           <div style="font-size:12px; color:var(--text-muted); margin-top:4px;">${s.caputValid}/${s.caputTotal} RO Valid · Rata-rata PCRO</div>
         </div>
         <div class="card card-pad">
-          <div style="font-size:11.5px; color:var(--text-muted); font-weight:600;">Periode LKj Interim</div>
+          <div style="font-size:11.5px; color:var(--text-muted); font-weight:600;">Periode Lapkin Interim</div>
           <div style="margin-top:8px;">
             <select class="select" style="width:100%;" onchange="setLkjQuarter(this.value)">
               ${quarters.map(q => `<option value="${esc(q)}" ${q === state.lkjQuarter ? 'selected' : ''}>${esc(q)}</option>`).join('')}
@@ -6290,7 +6290,7 @@ function openLkjModal(id) {
       <div><label class="field-label">Bagian / Bab</label><input id="lkj-bab" class="input" style="width:100%;" value="${esc(item.bab)}" placeholder="Contoh: Bab III" /></div>
       <div><label class="field-label">Target Tanggal</label><input id="lkj-target" class="input" style="width:100%;" value="${esc(item.target)}" placeholder="Contoh: Tgl 15" /></div>
     </div>
-    <div><label class="field-label">Nama Komponen Laporan</label><input id="lkj-judul" class="input" style="width:100%;" value="${esc(item.judul)}" placeholder="Judul bagian atau data dukung LKj Interim" /></div>
+    <div><label class="field-label">Nama Komponen Laporan</label><input id="lkj-judul" class="input" style="width:100%;" value="${esc(item.judul)}" placeholder="Judul bagian atau data dukung Lapkin Interim" /></div>
     <div class="grid-2">
       <div><label class="field-label">Penanggung Jawab (PIC)</label><input id="lkj-pic" class="input" style="width:100%;" value="${esc(item.pic)}" /></div>
       <div>
@@ -6308,7 +6308,7 @@ function openLkjModal(id) {
     <button class="btn" onclick="closeModal()">Batal</button>
     <button class="btn btn-primary" onclick="saveLkjItem('${isNew ? '' : item.id}')">Simpan Perubahan</button>
   `;
-  openModal(isNew ? 'Tambah Komponen LKj Interim' : `Periksa Komponen · ${item.bab}`, state.lkjQuarter, body, footer);
+  openModal(isNew ? 'Tambah Komponen Lapkin Interim' : `Periksa Komponen · ${item.bab}`, state.lkjQuarter, body, footer);
 }
 
 function saveLkjItem(id) {
@@ -7140,7 +7140,7 @@ SOFTWARE.
   const countOpen = list=>(list||[]).filter(v=>v.status!=='terverifikasi').length;
   const cap = v=>Math.max(0,Math.min(100,Number(v)||0));
   const classes=NAV_ITEMS.map(item=>item.id);
-  const labels=['Beranda','Capaian Output','Kertas Kerja RHPK','Capaian RAPK','LKj Interim','Evaluasi Internal','Dokumen dan Tahun Anggaran'];
+  const labels=['Beranda','Capaian Output','Kertas Kerja RHPK','Capaian RAPK','Lapkin Interim','Evaluasi Internal','Dokumen dan Tahun Anggaran'];
   const glyphNav=['LayoutDashboard','ChartColumnBig','ClipboardList','Target','FileText','ClipboardCheck','FolderOpen'];
   const tabs={
     overview:'Pelaporan bulanan',caput:'Capaian Output',rhpk:'Kertas Kerja RHPK',rapk:'Capaian RAPK',
@@ -7216,7 +7216,7 @@ SOFTWARE.
     const dates=rows.slice().sort((a,b)=>a.day-b.day).map(r=>r.short.split(' ')[0]).join(', ');
     const cycles=[
       ['rhpk','Bulanan',dates+' '+rows[0].short.split(' ').slice(1).join(' '),s.totalItems-s.totalValid,'item',true],
-      ['lkj_interim','LKj Interim','Jan, Apr, Jul, Okt',countOpen(state.lkjInterim),'komponen',[0,3,6,9].includes(m)],
+      ['lkj_interim','Lapkin Interim','Jan, Apr, Jul, Okt',countOpen(state.lkjInterim),'komponen',[0,3,6,9].includes(m)],
       ['eval_internal','Evaluasi internal','Jun dan Des',countOpen(state.evalInternal),'area',[5,11].includes(m)]
     ];
     return cycles.map(([dest,name,sub,n,unit,active])=>'<button type="button" class="lg-agenda" data-lg-tab="'+dest+'"><span class="lg-pin '+(active?'current':'')+'"></span><span><b>'+name+'</b><small>'+htm(sub)+'</small></span><span class="lg-acount">'+(n?n+' '+unit:'Tuntas')+'</span></button>').join('');
@@ -7259,7 +7259,7 @@ SOFTWARE.
       '<section class="lg-panel lg-achieve"><h2>Capaian kinerja</h2>'+
       readout('caput','Rata-rata PCRO',s.avgPcro,ro.length?ro.length+' rincian output':'Belum ada rincian output',ro)+
       readout('rapk','Rata-rata capaian RAPK',s.avgRapk,iku.length+' IKU dihitung'+(skipped?' · '+skipped+' tanpa target bulan ini':''),iku)+'</section>'+
-      '<section class="lg-panel lg-analysis"><div class="lg-panel-head"><h2>Analisis LKj Interim</h2><button class="lg-copy" type="button" data-lg-do="copy">'+ico('Copy',16)+'Salin Bab III</button></div>'+
+      '<section class="lg-panel lg-analysis"><div class="lg-panel-head"><h2>Analisis Lapkin Interim</h2><button class="lg-copy" type="button" data-lg-do="copy">'+ico('Copy',16)+'Salin Bab III</button></div>'+
       '<p>'+devs.length+' item dengan capaian di bawah 85% atau catatan kendala</p>'+
       '<div class="lg-dev-list">'+(review||'<div class="lg-none">'+ico('CheckCircle2',19)+'Tidak ada catatan deviasi untuk periode ini.</div>')+'</div></section>'+
       '<section class="lg-panel lg-calendar"><div class="lg-panel-head"><h2>Kalender perencana</h2><span class="lg-y">'+getActiveYear()+'</span></div>'+agenda(s,rows)+'</section>');
@@ -7504,8 +7504,6 @@ SOFTWARE.
 html[data-lg-classic] .lx-ui{display:none!important}
 @scope (html:not([data-lg-classic])) {
 @media(max-width:980px){
- :scope.lx-present #mobile-nav{display:none!important}
- :scope.lx-present .lg-kpi strong{font-size:1.8rem}
  .lx-list.grid-2{grid-template-columns:minmax(0,1fr)!important}
  .lx-list .lx-card{padding:13px!important;gap:8px!important}
  .lx-list .lg-raw-caption+div{display:flex!important}
@@ -7569,8 +7567,6 @@ html[data-lg-classic] .lx-ui{display:none!important}
 @media(min-width:981px){
 :scope.lx-hide .sidebar{display:none!important}
 :scope.lx-hide .main-container{max-width:1650px;margin:auto}
-:scope.lx-present .lg-kpi strong,:scope.lx-present .lg-ring b{font-size:36px}
-:scope.lx-present .lg-record{font-size:1rem}
 .lx-list.grid-2{grid-template-columns:minmax(0,1fr)!important;gap:10px}
 .lx-list .lx-card{padding:16px!important}
 .lx-list .lx-card>.depth-1:first-of-type{min-width:0}
@@ -7613,26 +7609,19 @@ html[data-lg-classic] .lx-ui{display:none!important}
 (()=>{
 const root=document.documentElement, main=document.querySelector('#main-content');
 const btn=(text,fn)=>{const b=document.createElement('button');b.type='button';b.className='lx-ui lx-btn';b.textContent=text;b.onclick=fn;return b};
-let compact=false,show=false,list=false;
+let compact=false,list=false;
 const toggle=btn('',()=>{compact=!compact;layout()});
 toggle.classList.add('lx-collapse');
 document.querySelector('.topbar')?.prepend(toggle);
 function layout(){
- root.classList.toggle('lx-hide',compact||show);
- root.classList.toggle('lx-present',show);
+ root.classList.toggle('lx-hide',compact);
  toggle.innerHTML='<svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="3" width="16" height="14" rx="3"/><path d="M7 3v14"/></svg>';
  toggle.title=compact?'Tampilkan menu':'Sembunyikan menu';
  toggle.setAttribute('aria-label',toggle.title);
- toggle.hidden=show;
- toggle.style.setProperty('display',show?'none':'','important');
- const present=main.querySelector('.lx-show');
- if(present){present.textContent=show?'Keluar presentasi':'Mode presentasi';present.setAttribute('aria-pressed',show)}
 }
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&show){show=false;layout()}});
 function decorate(){
- if(root.hasAttribute('data-lg-classic')){compact=false;show=false;layout();return;}
+ if(root.hasAttribute('data-lg-classic')){compact=false;layout();return;}
  const h=main.querySelector('.lg-home');
- if(!h&&show){show=false;layout()}
  if(h&&!h.classList.contains('lx')){
   const r=h.querySelector('.lg-record[data-lg-tab="rhpk"]');
   if(!r)return;
@@ -7641,8 +7630,6 @@ function decorate(){
   hero.append(h.querySelector('.lg-sync-row'));
   const hour=Number(new Intl.DateTimeFormat('id-ID',{timeZone:'Asia/Jakarta',hour:'2-digit',hourCycle:'h23'}).format(new Date()));
   hero.querySelector('.lg-eyebrow').lastChild.textContent='Selamat '+(hour<11?'pagi':hour<15?'siang':hour<18?'sore':'malam')+', Insan BPOM • '+h.querySelector('.lg-period').textContent;
-  const present=btn('',()=>{show=!show;layout()});present.classList.add('lx-show');
-  hero.querySelector('.lg-focus-btns').append(present);
   const team=btn('',null);team.dataset.lgTab='rhpk';team.className='lg-kpi lx-team';
   team.innerHTML='<span class="lg-kpi-label">Verifikasi RHPK</span><span class="lg-kpi-body"><strong></strong></span><small></small>';
   team.querySelector('strong').textContent=r.querySelector('.lg-rate span').textContent.replace(' dari ','/').replace(/ tim$/i,'');
@@ -7727,10 +7714,6 @@ html[data-lg-classic] .v4-ui{display:none!important}
 .v4-home .lg-reports .lg-record{flex:none}
 .v4-foot{grid-column:1/-1;order:6;display:flex;align-items:center;justify-content:space-between;color:var(--text-muted);font-size:12px;gap:10px}
 .v4-foot b{font-size:11px;letter-spacing:.09em}
-:scope.lx-present .v4-work,:scope.lx-present .v4-close,:scope.lx-present .robot-fab{display:none!important}
-:scope.lx-present .v4-home :is(.lg-reports,.lg-analysis,.lg-calendar){display:flex}
-:scope.lx-present .v4-home .lg-reports{grid-column:span 8}
-:scope.lx-present .v4-home .lg-calendar{grid-column:span 4}
 @media(max-width:1160px){
 .v4-home .v4-work{grid-template-columns:1.65fr 1fr;gap:14px}
 .v4-quick{gap:8px}
@@ -7743,7 +7726,6 @@ html[data-lg-classic] .v4-ui{display:none!important}
 .v4-home .lg-sync-row{align-self:flex-start;padding:4px 9px}
 .v4-home .lg-sync-info{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .v4-home .lg-sync-info small{margin:0}
-:scope.lx-present .v4-home :is(.lg-reports,.lg-calendar){grid-column:1/-1}
 }
 @media(max-width:590px){
 .v4-quick{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -7778,6 +7760,17 @@ html:not([data-lg-classic])[data-lg-page=overview]:has(.v4-assistant) .topbar .r
 .v4-assistant:hover b{background:#086d79}
 @media(max-width:880px){.v4-home .v4-work{grid-template-columns:minmax(0,1fr)}.v4-figure{max-width:155px}}
 @media(max-width:510px){.v4-intro{font-size:13px;gap:7px}.v4-intro strong{font-size:18px}.v4-intro b{padding:8px 12px}.v4-home .v4-assistant{padding:18px 12px;gap:12px}.v4-figure{width:32%}}
+.v4-home .v4-work{grid-template-columns:minmax(0,1fr)!important}
+html:not([data-lg-classic]) .v4-home .v4-info{order:-2;grid-column:1/-1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;padding:14px 16px}
+.v4-home .v4-info h2{grid-column:1/-1;font-size:16px}
+.v4-home .v4-info button.v4-cutoff{flex-direction:column;align-items:flex-start;gap:3px;border-top:none;background:var(--lg-hover);border-radius:10px;padding:9px 10px}
+.v4-home .v4-info button.v4-cutoff:hover{box-shadow:inset 0 0 0 1px var(--accent-blue)}
+.v4-home .v4-cutoff strong{margin:0;text-align:left;font-size:14px}
+@media(max-width:1100px){
+html:not([data-lg-classic]) .v4-home .v4-info{grid-template-columns:1fr;gap:4px;padding:12px}
+.v4-home .v4-info button.v4-cutoff{flex-direction:row;justify-content:space-between;align-items:center;padding:6px 8px}
+.v4-home .v4-cutoff strong{text-align:right;font-size:13px}
+}
 </style>
 <script id="lunggi-4-visual">
 (()=>{
@@ -7797,7 +7790,7 @@ function paint(){
  function make(tag,cls,txt){const node=document.createElement(tag);node.className=cls;if(txt)node.textContent=txt;if(tag==='button')node.type='button';return node}
  const icon=i=>nav[i].querySelector('.lg-navtxt svg')?.cloneNode(true)||make('span','');
  const heroText=find('.lg-focus p');
- const info=make('aside','v4-info');
+ const info=make('aside','v4-info v4-ui');
  const head=make('h2','','Cut-off pengisian dokumen');
  head.prepend(icon(4));info.append(head);
  const work=make('div','v4-work v4-ui'),bot=make('button','v4-assistant');
@@ -7806,7 +7799,7 @@ function paint(){
  const copy=make('span','v4-intro');
  copy.append(make('strong','','Asisten LUNGGI'),make('span','','Lihat ringkasan pelaporan dan tim yang perlu diingatkan.'),make('b','','Buka asisten  →'));
  bot.append(figure,copy);bot.onclick=()=>openRobotAssistantModal();
- work.append(bot,info);home.append(work);
+ work.append(bot);home.prepend(info);home.append(work);
  const panels={reports:find('.lg-reports'),analysis:find('.lg-analysis'),calendar:find('.lg-calendar')};
  const control=[];
  function display(key,scroll){
@@ -7844,16 +7837,22 @@ function paint(){
  scope.style.cssText='font-size:13px;color:var(--text-muted);padding:12px var(--lg-pad) 0';
  panels.reports.querySelector('.v4-close').before(scope);
  const rows=[...home.querySelectorAll('.lg-record[data-cutoff]')];
- for(const row of rows.sort((a,b)=>a.dataset.day-b.dataset.day)){
+ const deadlines=rows.sort((a,b)=>a.dataset.day-b.dataset.day).map(row=>[
+  row.dataset.lgTab,row.querySelector('.lg-name b').textContent,row.dataset.cutoff
+ ]);
+ // Tenggat khusus laporan akhir 2026, tidak berulang tiap bulan.
+ if(getActiveYear()===2026)deadlines.push(
+  ['lkj_interim','Lapkin Interim','08 Januari 2027'],
+  ['eval_internal','Evaluasi Internal','11 Januari 2027']
+ );
+ for(const [key,name,date] of deadlines){
   const button=make('button','v4-cutoff');
-  button.dataset.lgTab=row.dataset.lgTab;
-  button.append(row.querySelector('.lg-box svg').cloneNode(true),
-    make('span','',row.querySelector('.lg-name b').textContent),
-    make('strong','',row.dataset.cutoff));
+  button.dataset.lgTab=key;
+  button.append(make('span','',name),make('strong','',date));
   info.append(button)
  }
  const more=make('div','v4-secondary v4-ui');
- for(const [key,label] of [['analysis','Analisis LKj Interim'],['calendar','Kalender perencana']]){
+ for(const [key,label] of [['analysis','Analisis Lapkin Interim'],['calendar','Kalender perencana']]){
   const b=make('button','btn btn-sm',label);bind(b,key);more.append(b)
  }
  panels.reports.querySelector('.v4-close').before(more);
@@ -7896,7 +7895,7 @@ paint()
   document.addEventListener('change', rememberEdit, true);
   function editing() {
     if (document.hidden || !navigator.onLine || Date.now() < quietUntil ||
-        document.querySelector('#modal-root.open,dialog[open],.lx-present') ||
+        document.querySelector('#modal-root.open,dialog[open]') ||
         (document.activeElement?.matches('input,textarea,[contenteditable=true]') && !document.activeElement.closest('#modal-root:not(.open)')) ||
         _docUploadBusy || syncRuntime.syncing || liveSheetsRuntime.inFlight ||
         (state.pendingSync && hasCloudChannel())) return true;
