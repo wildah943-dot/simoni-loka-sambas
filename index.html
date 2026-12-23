@@ -2023,15 +2023,12 @@ function createOfficialCaputList() {
   }));
 }
 
-function getDefaultReportingPeriod(activeYr = 2026) {
-  const now = new Date();
-  let m = now.getMonth() - 1; // Pelaporan awal bulan M adalah capaian bulan M-1
-  let y = now.getFullYear();
-  if (m < 0) { m = 11; y -= 1; }
-  if (activeYr && y !== activeYr) {
-    return `${MONTH_LIST_ID[10]} ${activeYr}`;
-  }
-  return `${MONTH_LIST_ID[m]} ${y}`;
+function getDefaultReportingPeriod(activeYr = 2026, now = new Date()) {
+  const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jakarta',year:'numeric',month:'numeric'}).formatToParts(now);
+  const part=key=>Number(parts.find(p=>p.type===key).value);
+  const year=part('year');
+  const month=year>activeYr?12:year<activeYr?1:part('month');
+  return MONTH_LIST_ID[month-1]+' '+activeYr;
 }
 
 function createDefaultData() {
@@ -2188,6 +2185,7 @@ function ensureStateShape(obj) {
   return obj;
 }
 
+let freshSessionData=false;
 let state = (() => {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -2196,6 +2194,7 @@ let state = (() => {
   if (typeof window !== 'undefined' && window.__SIMONI_PRELOAD_STATE__) {
     return ensureStateShape(window.__SIMONI_PRELOAD_STATE__);
   }
+  freshSessionData=true;
   return createDefaultData();
 })();
 
@@ -2358,9 +2357,9 @@ function saveState(opts = {}) {
   }
 }
 
-function switchPeriod(newPeriod) {
-  if (!newPeriod || newPeriod === state.currentPeriod) return;
-  snapshotCurrentPeriod();
+function selectPeriodData(newPeriod,initial=false) {
+  if (!newPeriod || (!initial && newPeriod === state.currentPeriod)) return;
+  if(!initial) snapshotCurrentPeriod();
   state.currentPeriod = newPeriod;
   const snap = state.periodSnapshots[newPeriod];
   if (snap) {
@@ -2374,6 +2373,10 @@ function switchPeriod(newPeriod) {
     state.rapk  = state.rapk.map(x => ({ ...x, _hasValue:false, realisasi: 0, status: 'belum', updatedAt: '-', kendala: '', rtl: '', catatanReviewer: '' }));
     state.logs  = [{ time: nowStamp().slice(0, 12), actor: 'Sistem LUNGGI', action: `Membuka periode ${newPeriod} — menyinkronkan data langsung dari Google Sheets...` }];
   }
+}
+function switchPeriod(newPeriod) {
+  if(!newPeriod || newPeriod===state.currentPeriod)return;
+  selectPeriodData(newPeriod);
   restoreGood();liveSheetsRuntime.status="idle";
   saveState();
   render();
@@ -3753,6 +3756,54 @@ function compressImageToDataUrl(file, cb) {
   };
   reader.readAsDataURL(file);
 }
+// Hanya gambar unggahan dan kunci nama pegawai. Tidak menyertakan data pelaporan.
+function exportProfilePhotos(){
+  const photos={};
+  let skipped=0;
+  for(const {key,name} of getAllEmployees()){
+    if(!hasCustomPhoto(name))continue;
+    const src=getPersonPhotoUrl(name);
+    if(/^data:image\/(jpeg|png|webp);base64,/.test(src))photos[key]=src;
+    else skipped++;
+  }
+  const count=Object.keys(photos).length;
+  if(!count)return showToast('Tidak ada foto unggahan yang bisa diunduh.','warning');
+  download('Foto-LUNGGI.json',JSON.stringify({format:'lunggi-photos-1',photos}),'application/json');
+  showToast(count+' foto dalam berkas.'+(skipped?' '+skipped+' foto dari URL tidak disertakan.':''),skipped?'warning':'success');
+}
+async function importProfilePhotos(field){
+ const file=field.files?.[0];field.value='';
+ if(!file)return;
+ try{
+  if(file.size>5*1024*1024)throw Error();
+  const pack=JSON.parse(await file.text());
+  if(pack.format!=='lunggi-photos-1'||!pack.photos)throw Error();
+  const images={};
+  for(const {key} of getAllEmployees()){
+   if(!Object.hasOwn(pack.photos,key))continue;
+   const src=pack.photos[key];
+   if(typeof src!=='string'||src.length>400000||!/^data:image\/(jpeg|png|webp);base64,[a-zA-Z0-9+/]+=*$/i.test(src))throw Error();
+   const img=new Image();img.src=src;await img.decode();
+   if(img.naturalWidth>1024||img.naturalHeight>1024)throw Error();
+   images[key]=src;
+  }
+  const count=Object.keys(images).length;
+  if(!count)throw Error();
+  const existing=Object.keys(images).filter(k=>state.photos[k]&&state.photos[k]!==images[k]).length;
+  if(existing&&!confirm('Ganti '+existing+' foto yang berbeda dari berkas ini?'))return;
+  const before=state.photos;
+  state.photos={...before,...images};
+  try{
+    localStorage.setItem(STORAGE_KEY,JSON.stringify(state));
+  }catch(e){
+    state.photos=before;
+    return showToast('Foto tidak tersimpan. Periksa ruang penyimpanan browser.','danger');
+  }
+  renderMain();
+  showToast(count+' foto berhasil dimuat di browser ini.','success');
+ }catch(e){showToast('Berkas foto tidak valid. Gunakan Foto-LUNGGI.json dari Galeri.','danger')}
+}
+
 function openPhotoModal(name, evt) {
   if (evt) { evt.stopPropagation(); evt.preventDefault(); }
   const emp = getAllEmployees().find(e => e.key === personKey(name)) || { name, role: 'Pegawai Loka POM Sambas', jabatan: '', isKetua: false, teamId: null, ikuLed: 0, ikuJoined: 0 };
@@ -5715,6 +5766,12 @@ const shownEmp = allEmp.filter(e => ui.photoFilter === 'all' ? true : ui.photoFi
           </div>
         </div>
         <div class="card-pad">
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px">
+            <button class="btn btn-sm" type="button" onclick="exportProfilePhotos()">Unduh foto</button>
+            <button class="btn btn-sm" type="button" onclick="document.getElementById('load-profile-photos').click()">Impor foto</button>
+            <input type="file" hidden id="load-profile-photos" accept=".json,application/json" onchange="importProfilePhotos(this)">
+            <small style="color:var(--text-muted)">Foto unggahan tersimpan di browser ini. Pindahkan berkas foto hanya ke perangkat yang berwenang.</small>
+          </div>
           <div class="photo-gallery-grid">
             ${shownEmp.map(emp => {
               const custom = hasCustomPhoto(emp.name);
@@ -6512,6 +6569,13 @@ function render() {
 function bootSimoni() {
   try {
     initTheme();
+    const activeYear=getActiveYear(),today=getDefaultReportingPeriod(activeYear);
+    // Buka bulan WIB saat ini, pertahankan pilihan manual saat pembaruan otomatis.
+    if(freshSessionData)selectPeriodData(today,true);
+    else if(!new URL(location.href).searchParams.has('_lunggi_v') && !window.__SIMONI_PRELOAD_STATE__ &&
+            today.endsWith(' '+new Intl.DateTimeFormat('en-GB',{year:'numeric',timeZone:'Asia/Jakarta'}).format(new Date()))) {
+      selectPeriodData(today);
+    }
     restoreGood();
     render();
     initRealtimeListeners();
