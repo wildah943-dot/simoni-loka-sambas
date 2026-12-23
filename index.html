@@ -2208,6 +2208,20 @@ function copyText(text, label = 'Tautan') {
   else { const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); showToast(`${label} berhasil disalin!`); }
 }
 
+// Navigasi saja. Pertahankan URL tersimpan dan sumber sinkronisasi.
+function portalActionUrl(link) {
+  if (link.category !== 'rapk' || link.id !== 'link-rapk' || getActiveYear() !== 2026) return link.url;
+  const official = extractGoogleSheetInfo(OFFICIAL_URLS.rapk);
+  if (!official || extractGoogleSheetInfo(link.url)?.id !== official.id) return link.url;
+  const month = getPeriodsForYear(2026).indexOf(state.currentPeriod);
+  const gid = month === 11 ? '2042077908' : RAPK_MONTH_GIDS[month];
+  if (!gid) return link.url;
+  const url = new URL(OFFICIAL_URLS.rapk);
+  url.searchParams.set('gid', gid);
+  url.hash = 'gid=' + gid;
+  return url.href;
+}
+
 function renderPortalLinksSection() {
   const s = calcStats();
   const lkjList = state.lkjInterim || [];
@@ -2249,8 +2263,8 @@ function renderPortalLinksSection() {
                 </div>
               </div>
               <div class="no-print" style="display:flex; align-items:center; gap:6px; margin-top:2px;">
-                <a class="btn btn-sm" style="flex:1; background:${lk.grad}; color:#fff; border-color:transparent;" href="${esc(lk.url)}" target="_blank" rel="noopener">Buka ↗</a>
-                <button class="btn btn-sm" title="Salin Tautan" onclick="copyText('${esc(lk.url)}','Link ${esc(lk.title)}')">Salin</button>
+                <a class="btn btn-sm" style="flex:1; background:${lk.grad}; color:#fff; border-color:transparent;" href="${esc(portalActionUrl(lk))}" target="_blank" rel="noopener">Buka ↗</a>
+                <button class="btn btn-sm" title="Salin Tautan" onclick="copyText('${esc(portalActionUrl(lk))}','Link ${esc(lk.title)}')">Salin</button>
                 <button class="btn btn-sm" title="Ubah Tautan" onclick="openEditLinkModal('${lk.id}')">✎</button>
               </div>
             </div>`;
@@ -2275,8 +2289,8 @@ function renderCategoryLinkBanner(category) {
               <div style="font-size:12.5px; font-weight:800;">${esc(lk.title)}</div>
               <div style="font-size:11px; color:var(--text-muted);">${esc(lk.source)}</div>
             </div>
-            <a class="btn btn-sm" style="background:${lk.grad}; color:#fff; border-color:transparent;" href="${esc(lk.url)}" target="_blank" rel="noopener">Buka ↗</a>
-            <button class="btn btn-sm" onclick="copyText('${esc(lk.url)}','Link ${esc(lk.title)}')">Salin</button>
+            <a class="btn btn-sm" style="background:${lk.grad}; color:#fff; border-color:transparent;" href="${esc(portalActionUrl(lk))}" target="_blank" rel="noopener">Buka ↗</a>
+            <button class="btn btn-sm" onclick="copyText('${esc(portalActionUrl(lk))}','Link ${esc(lk.title)}')">Salin</button>
           </div>
         `).join('')}
       </div>
@@ -4233,7 +4247,7 @@ function renderChrome() {
       <div style="font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--sidebar-muted); margin-bottom:7px;">Tautan Cepat Pengisian</div>
       <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-bottom:6px;">
         ${state.portalLinks.filter(l => ['caput','rhpk','rapk'].includes(l.category) && l.id !== 'link-simetris').slice(0, 3).map(lk => `
-          <a href="${esc(lk.url)}" target="_blank" rel="noopener" title="${esc(lk.title)}" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; padding:7px 4px; border-radius:10px; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.12); color:#f1f5f9; text-decoration:none; font-size:10.5px; font-weight:600;">
+          <a href="${esc(portalActionUrl(lk))}" target="_blank" rel="noopener" title="${esc(lk.title)}" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; padding:7px 4px; border-radius:10px; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.12); color:#f1f5f9; text-decoration:none; font-size:10.5px; font-weight:600;">
             ${linkBrandIcon(lk.iconType, 18)}
             <span>${esc(lk.category === 'caput' ? 'Caput' : lk.category === 'rhpk' ? 'RHPK' : 'RAPK')}</span>
           </a>
