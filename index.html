@@ -5674,18 +5674,23 @@ function reportDates(){
   [key,name,saved?.[key]??(year===2026?'2027-01-'+day:'')]);
 }
 function renderSettings() {
-  const allEmp = getAllEmployees();
+  const isHead=e=>e.role==='Kepala Loka POM';
+  const allEmp=getAllEmployees().sort((a,b)=>Number(isHead(b))-Number(isHead(a)));
+  const dueMonth=new Date(getActiveYear(),getPeriodMonthIdx()+1,1);
+  const ym=dueMonth.getFullYear()+'-'+String(dueMonth.getMonth()+1).padStart(2,'0');
   const customCount = allEmp.filter(e => hasCustomPhoto(e.name)).length;
-  const shownEmp = allEmp.filter(e => ui.photoFilter === 'all' ? true : ui.photoFilter === 'ketua' ? e.isKetua : e.role === 'Anggota Tim Kerja');
+const shownEmp = allEmp.filter(e => ui.photoFilter === 'all' ? true : ui.photoFilter === 'kepala' ? isHead(e) : ui.photoFilter === 'ketua' ? e.isKetua : e.role === 'Anggota Tim Kerja');
 
   return `
     <div class="animate-3d" style="display:flex; flex-direction:column; gap:18px;">
         <div class="card card-pad" style="display:flex; flex-direction:column; gap:14px;">
-          <div><h2 class="card-title">Batas Waktu Pelaporan Awal Bulan</h2><p class="card-sub">Tanggal cut-off setiap bulan (1–28)</p></div>
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr));gap:10px">
-<div><label for="dl-rhpk" class="field-label">RHPK</label><input id="dl-rhpk" class="input tabular" style="width:100%" type="number" required min="1" max="28" value="${state.deadlines.rhpk}"/></div>
-<div><label for="dl-caput" class="field-label">Caput</label><input id="dl-caput" class="input tabular" style="width:100%" type="number" required min="1" max="28" value="${state.deadlines.caput}"/></div>
-<div><label for="dl-rapk" class="field-label">RAPK</label><input id="dl-rapk" class="input tabular" style="width:100%" type="number" required min="1" max="28" value="${state.deadlines.rapk}"/></div>
+          <div><h2 class="card-title">Batas Waktu Pelaporan Awal Bulan</h2><p class="card-sub">Periode ${esc(state.currentPeriod)} · Tanggal 1–28 berlaku setiap bulan untuk RHPK, Caput, dan RAPK.</p></div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:12px">
+            ${[['rhpk','RHPK'],['caput','Caput'],['rapk','RAPK']].map(([key,name])=>
+              `<div><label for="dl-${key}" class="field-label">${name}</label><input id="dl-${key}" class="input tabular" style="width:100%;min-width:0" type="date" required min="${ym}-01" max="${ym}-28" value="${ym}-${String(state.deadlines[key]).padStart(2,'0')}"></div>`).join('')}
+
+
+
           </div>
           <div class="card-sub">Tanggal khusus laporan tahun ${getActiveYear()} · Disimpan di browser ini</div>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px">
@@ -5693,6 +5698,10 @@ function renderSettings() {
           </div>
           <div><button class="btn btn-primary" onclick="saveDeadlines()">Simpan Jadwal</button></div>
         </div>
+      <div class="card card-pad" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
+        <div><h2 class="card-title">Google Sites</h2><p class="card-sub">Khusus pengguna dengan akses editor.</p></div>
+        <a class="btn btn-sm" href="https://sites.google.com/u/0/d/1swFFKu5w-4I-i2eGxImTRbkW8jeX7QPq/p/1h656j4_Hm7F1u9KtbwAEp09tcy7_1L9z/edit" target="_blank" rel="noopener noreferrer">Edit halaman ini ↗</a>
+      </div>
       <div id="photo-gallery-section" class="card">
         <div class="card-header" style="background:linear-gradient(90deg, rgba(2,132,199,0.08), rgba(16,185,129,0.07), rgba(245,158,11,0.07));">
           <div>
@@ -5702,6 +5711,7 @@ function renderSettings() {
           <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
             <span class="badge tabular" style="background:rgba(16,185,129,0.14); color:#059669;">${customCount}/${allEmp.length} Foto Asli</span>
             <button class="btn btn-sm ${ui.photoFilter === 'all' ? 'btn-primary' : ''}" onclick="ui.photoFilter='all'; renderMain()">Semua (${allEmp.length})</button>
+            <button class="btn btn-sm ${ui.photoFilter === 'kepala' ? 'btn-primary' : ''}" onclick="ui.photoFilter='kepala'; renderMain()">Kepala (${allEmp.filter(isHead).length})</button>
             <button class="btn btn-sm ${ui.photoFilter === 'ketua' ? 'btn-primary' : ''}" onclick="ui.photoFilter='ketua'; renderMain()">Ketua (${allEmp.filter(e => e.isKetua).length})</button>
             <button class="btn btn-sm ${ui.photoFilter === 'anggota' ? 'btn-primary' : ''}" onclick="ui.photoFilter='anggota'; renderMain()">Anggota (${allEmp.filter(e => e.role === 'Anggota Tim Kerja').length})</button>
           </div>
@@ -5715,7 +5725,7 @@ function renderSettings() {
                   ${renderAvatar(emp.name, 52, emp.teamId, true)}
                   <div style="min-width:0; flex:1;">
                     <div style="font-size:12.5px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${esc(emp.name)}">${esc(emp.name)}</div>
-                    <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">${emp.isKetua ? `Ketua · ${emp.ikuLed} IKU/Tim` : emp.ikuJoined ? `Anggota · ${emp.ikuJoined} IKU/Tim` : esc(emp.role)}</div>
+                    <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">${emp.isKetua ? `Ketua · ${emp.ikuLed} IKU/Tim` : emp.ikuJoined ? `Anggota · ${emp.ikuJoined} IKU/Tim` : isHead(emp) ? 'Kepala Loka POM Sambas' : esc(emp.role)}</div>
                     <div style="display:flex; align-items:center; gap:6px; margin-top:7px;">
                       <button class="btn btn-sm ${custom ? '' : 'btn-primary'}" style="padding:3px 9px; font-size:11px;" onclick="openPhotoModal('${jsEsc(emp.name)}', event)">${custom ? 'Ganti Foto' : 'Pasang Foto'}</button>
                       ${custom ? `<span style="font-size:10.5px; font-weight:700; color:#10b981;">✓ Terpasang</span>` : ''}
@@ -5998,7 +6008,7 @@ function saveDeadlines() {
   for(const key of ['rhpk','caput','rapk']){
     const input=document.getElementById('dl-'+key);
     if(!input.reportValidity())return;
-    monthly[key]=input.valueAsNumber;
+    monthly[key]=Number(input.value.slice(-2));
   }
   for(const [key] of reportDates()){
     const input=document.getElementById('dl-'+key);
@@ -7251,7 +7261,7 @@ if (!focus) return {heading:'Isian pelaporan sudah lengkap',sub:'Kelengkapan dip
     const mobile=all('button',one('#mobile-nav'));
     all('.lg-ui',desk).forEach(n=>n.remove());
     btns.forEach((b,i)=>{
-      if(i===0||i===4)b.before(el('div','lg-group',i===0?'Pemantauan':'Laporan'));
+      if(i===0||i===4||i===6)b.before(el('div','lg-group',i===0?'Pemantauan':i===4?'Laporan':'DOKUMEN'));
       if(i>=classes.length)return;
       const active=id===classes[i];
       const label=one('.nav-btn-left',b);
@@ -7326,11 +7336,11 @@ if (!focus) return {heading:'Isian pelaporan sudah lengkap',sub:'Kelengkapan dip
     all('input,select,textarea',main).forEach(input=>{
       if(!input.getAttribute('aria-label')&&input.previousElementSibling?.tagName==='LABEL')input.setAttribute('aria-label',input.previousElementSibling.textContent);
     });
-    if(which==='settings'&&!one('.lg-classic-mobile',main)){
-      const alt=el('button','lg-classic-mobile btn',ico('Undo2')+'Tampilan awal');
-      alt.onclick=switchLook;
-      main.firstElementChild?.append(alt);
-    }
+
+
+
+
+
   }
   function updateDue(){
     all('[data-lg-due]',main).forEach(target=>{
@@ -7402,11 +7412,11 @@ if (!focus) return {heading:'Isian pelaporan sudah lengkap',sub:'Kelengkapan dip
       if(observing)return;
       observing=true;
       root.removeAttribute('data-lg-classic'); sheet.media='screen';
-      const alter=el('button','lg-classic',ico('Undo2',16)+'Tampilan awal');
-      alter.onclick=switchLook;
+
+
       const back=el('button','lg-restart btn','Tampilan baru');
       back.onclick=switchLook; head.append(back);
-      one('.sidebar-footer').append(alter);
+
       if(robot)head.insertBefore(robot,theme);
       const mobileWord=el('button','lg-word','LUNGGI <span>BPOM</span>');
       mobileWord.onclick=()=>go('overview');
