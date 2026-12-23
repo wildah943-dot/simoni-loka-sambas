@@ -1607,6 +1607,7 @@ tbody tr:hover { background: color-mix(in srgb, var(--surface-subtle) 50%, trans
     <!-- Desktop Sidebar -->
     <aside class="sidebar no-print" aria-label="Navigasi Utama">
       <div class="brand" onclick="setTab('overview')" style="cursor:pointer;" title="Klik untuk kembali ke Beranda">
+        <div class="tenun-cyber-bg" aria-hidden="true"></div>
         <svg class="brand-shield-svg" width="46" height="52" viewBox="0 0 64 70" fill="none" aria-hidden="true">
           <defs>
             <linearGradient id="lunggiGoldRim" x1="0" y1="0" x2="1" y2="1">
@@ -8001,7 +8002,18 @@ html[data-lg-classic] .v4-ui{display:none!important}
 :scope[data-lg-page=overview] .topbar{backdrop-filter:none}
 .v4-home{padding-bottom:54px}
 .v4-home .lg-focus{min-height:176px;padding:23px 28px;background:linear-gradient(110deg,#0b2948 10%,#10466a 67%,#09665e)}
-.v4-home .lg-focus .tenun-cyber-bg{background-size:auto 165%;opacity:.81}
+.v4-home .lg-focus .tenun-cyber-bg{
+ background-size:max(68%, 445px) auto;opacity:1;
+ mask-image:linear-gradient(to right,#000 0% 26%,#000b 42%,#0002 56%,transparent 67%);
+}
+@media(max-width:700px){
+ .v4-home .lg-focus .tenun-cyber-bg{
+  background-size:auto 122%;
+  mask-image:linear-gradient(to right,#000 0%,#000b 27%,#0004 60%,transparent 97%);
+ }
+ .v4-home .lg-focus:before{background:linear-gradient(170deg,#092843aa 0% 30%,transparent 70%)}
+ .v4-home .lg-focus-btns button.v4-ui{background:#103452dc}
+}
 .v4-home .lg-eyebrow{color:#ffde94;letter-spacing:.08em}
 .v4-home .lg-focus h2{margin:10px 0 0;font-size:clamp(23px,2.1vw,33px)}
 .v4-home .lg-focus-btns{margin-top:19px}
@@ -8243,6 +8255,10 @@ paint()
 #main-content:is([data-lg-tab="lkj_interim"],[data-lg-tab="eval_internal"]) > .animate-3d > section:is(.grid-4,.card) {
   display: none !important;
 }
+.sidebar .brand{isolation:isolate;overflow:hidden}
+.sidebar .brand .tenun-cyber-bg{z-index:-1;transform:scaleX(-1);background-size:auto 100%;background-position:left center;mask-image:linear-gradient(to right,black 0%,#0009 18%,#0003 39%,transparent 60%);opacity:1;filter:none;pointer-events:none}
+.sidebar .brand-bpom-pill{background:#0c2d47}
+.sidebar .brand-sub-loka{color:white}
 </style>
 <script id="lunggi-view-updates">
 /* Versi tampilan mengikuti Last-Modified dari GitHub Pages, terpisah dari Sheets. */
