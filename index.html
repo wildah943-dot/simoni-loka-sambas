@@ -3216,11 +3216,10 @@ function auditGuard(home){
  act.dataset.lgDo='sync';act.textContent='Sinkronkan';
  home.querySelector('.lg-focus p').textContent=auditMessage();
  home.querySelector('.lg-reports .lg-panel-head + p').textContent=auditMessage();
- const reminders=home.querySelectorAll('.v4-info button');
- reminders[0].textContent='Periksa kelengkapan sumber';
+ const analysis=home.querySelector('.v4-secondary [aria-controls="v4-analysis"]');
  if(unavailable('rapk')||unavailable('caput')){
-  reminders[1].textContent='Analisis menunggu data';
-  reminders[1].disabled=true
+  analysis.textContent='Analisis menunggu data';
+  analysis.disabled=true
  }
  home.querySelector('.lg-agenda .lg-number')?.remove();
  home.querySelector('.lg-agenda')?.lastElementChild?.remove()
@@ -7224,7 +7223,7 @@ SOFTWARE.
   }
   function progress(r){
     const stat=!r.total?'empty':r.left?'wait':'ok';
-    return '<button type="button" class="lg-record '+stat+'" data-lg-tab="'+r.key+'" title="'+htm(r.name+' · Batas waktu '+r.full)+'">'+
+    return '<button type="button" class="lg-record '+stat+'" data-lg-tab="'+r.key+'" data-cutoff="'+htm(r.full)+'" data-day="'+r.day+'" title="'+htm(r.name+' · Batas waktu '+r.full)+'">'+
       '<span class="lg-name"><span class="lg-box '+r.key+'">'+ico(r.icon,21)+'</span><b>'+r.name+'</b></span>'+
       '<span class="lg-rate"><span>'+r.done+' dari '+r.total+' '+r.unit+'</span><span class="lg-track"><i style="width:'+r.percent+'%"></i></span></span>'+
       '<span class="lg-date">'+r.short+'</span>'+
@@ -7716,7 +7715,11 @@ html[data-lg-classic] .v4-ui{display:none!important}
 .v4-info h2{display:flex;align-items:center;gap:8px}
 .v4-info h2 svg{color:var(--accent-gold)}
 .v4-home .v4-info button{display:flex;gap:9px;align-items:center;width:100%;border-top:1px solid var(--border);padding:10px 0;flex:1;font-size:13px;line-height:1.45;font-weight:600}
-.v4-info button:after,.v4-quick button:focus-visible:after{content:'›';font-size:20px;margin-left:auto;color:var(--text-muted)}
+.v4-secondary{display:flex;flex-wrap:wrap;gap:8px;padding:10px var(--lg-pad)}
+.v4-cutoff span{text-align:left}
+.v4-cutoff strong{margin-left:auto;text-align:right;color:var(--accent-blue);font-variant-numeric:tabular-nums}
+.v4-cutoff svg{flex:none}
+.v4-quick button:focus-visible:after{content:'›';font-size:20px;margin-left:auto;color:var(--text-muted)}
 .v4-info button[aria-expanded=true]:after{content:'−'}
 .v4-info button svg{color:var(--accent-blue)}
 .v4-home .v4-info button:hover,.v4-info button[aria-expanded=true]{color:var(--accent-blue)}
@@ -7795,7 +7798,7 @@ function paint(){
  const icon=i=>nav[i].querySelector('.lg-navtxt svg')?.cloneNode(true)||make('span','');
  const heroText=find('.lg-focus p');
  const info=make('aside','v4-info');
- const head=make('h2','','Pengingat');
+ const head=make('h2','','Cut-off pengisian dokumen');
  head.prepend(icon(4));info.append(head);
  const work=make('div','v4-work v4-ui'),bot=make('button','v4-assistant');
  const figure=make('span','v4-figure'),picture=make('img','');
@@ -7819,7 +7822,7 @@ function paint(){
  for(const [k,n] of Object.entries(panels)){
   n.id='v4-'+k;n.tabIndex=-1;
   const close=make('button','v4-close v4-ui','Tutup rincian');
-  close.onclick=()=>{display('',false);control.find(x=>x[1]===k)[0].focus()};
+  close.onclick=()=>{display(k==='reports'?'':'reports',false);control.find(x=>x[1]===k)[0].focus()};
   n.append(close)
  }
  const complete=find('.lg-complete');
@@ -7840,12 +7843,20 @@ function paint(){
  const scope=make('p','',find('.lg-kpi.caput').title+' • '+find('.lg-kpi.rapk').title);
  scope.style.cssText='font-size:13px;color:var(--text-muted);padding:12px var(--lg-pad) 0';
  panels.reports.querySelector('.v4-close').before(scope);
- const total=find('.lg-analysis p').textContent;
- const missing=[...home.querySelectorAll('.lg-record.wait .lg-name b')].map(e=>e.textContent);
- const short=missing.length===1?missing[0]+' belum tuntas':missing.length?missing.length+' instrumen belum tuntas':find('.lg-focus h2').textContent;
- for(const [k,i,label] of [['reports',1,short],['analysis',3,total.startsWith('0 ')?'Analisis LKj tanpa catatan':total.split(' item')[0]+' item perlu dianalisis'],['calendar',5,'Kalender dan tenggat']]){
-  const b=make('button','',label);b.prepend(k==='calendar'?find('.lg-eyebrow svg').cloneNode(true):icon(i));bind(b,k);info.append(b)
+ const rows=[...home.querySelectorAll('.lg-record[data-cutoff]')];
+ for(const row of rows.sort((a,b)=>a.dataset.day-b.dataset.day)){
+  const button=make('button','v4-cutoff');
+  button.dataset.lgTab=row.dataset.lgTab;
+  button.append(row.querySelector('.lg-box svg').cloneNode(true),
+    make('span','',row.querySelector('.lg-name b').textContent),
+    make('strong','',row.dataset.cutoff));
+  info.append(button)
  }
+ const more=make('div','v4-secondary v4-ui');
+ for(const [key,label] of [['analysis','Analisis LKj Interim'],['calendar','Kalender perencana']]){
+  const b=make('button','btn btn-sm',label);bind(b,key);more.append(b)
+ }
+ panels.reports.querySelector('.v4-close').before(more);
  const foot=make('footer','v4-foot v4-ui');foot.append(make('b','','LUNGGI 4.0'),make('span','','Merangkai Data, Menenun Kinerja'));home.append(foot);
  auditGuard(home);
  display(open,false)
