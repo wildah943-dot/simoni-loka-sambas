@@ -1673,8 +1673,7 @@ tbody tr:hover { background: color-mix(in srgb, var(--surface-subtle) 50%, trans
           <select id="period-select" class="select" aria-label="Pilih Periode Pelaporan"></select>
 
           <button id="theme-toggle" class="btn" onclick="toggleTheme()" title="Ganti antara Tema Krem Emas &amp; Mode Gelap">🌙 Mode Gelap</button>
-          <button class="btn" onclick="setTab('settings')" title="Pengaturan, Sinkron Sheets & Backup Data" aria-label="Pengaturan">⚙</button>
-          <button class="btn btn-primary" onclick="openExecutiveBriefModal()" title="Buka Ringkasan Eksekutif Siap Lapor Kepala Loka">📋 Lapor Kepala Loka</button>
+          <button class="btn" onclick="setTab('settings')" title="Pengaturan" aria-label="Pengaturan">⚙</button>
         </div>
       </header>
 
@@ -1807,7 +1806,7 @@ function createDefaultLkjInterim() {
 function createDefaultEvalInternal() {
   return [
     { id: 'ev-1', kode: 'EV-01', area: 'Evaluasi Perencanaan Kinerja (Renstra, RKT & PK 2026)', pic: 'Nazmul Asri, S.Si.', teamId: 'nazmul', bobot: 30, skor: 24.0, status: 'terverifikasi', link: OFFICIAL_URLS.eval, temuan: 'Cascading IKU ke 30 Tim Kerja sudah lengkap sesuai ST 2026.' },
-    { id: 'ev-2', kode: 'EV-02', area: 'Evaluasi Pengukuran Kinerja (Caput SAKTI & Capaian RAPK)', pic: 'Wilda Hasanah, S.A.P.', teamId: 'nazmul', bobot: 30, skor: 24.5, status: 'terverifikasi', link: OFFICIAL_URLS.eval, temuan: 'Pemantauan berkala awal bulan berjalan konsisten melalui LUNGGI.' },
+    { id: 'ev-2', kode: 'EV-02', area: 'Evaluasi Pengukuran Kinerja (Caput & Capaian RAPK)', pic: 'Wilda Hasanah, S.A.P.', teamId: 'nazmul', bobot: 30, skor: 24.5, status: 'terverifikasi', link: OFFICIAL_URLS.eval, temuan: 'Pemantauan berkala awal bulan berjalan konsisten melalui LUNGGI.' },
     { id: 'ev-3', kode: 'EV-03', area: 'Evaluasi Pelaporan Kinerja (Lapkin Interim & Kertas Kerja RHPK)', pic: 'Muhammad Syamsul Rizal, A.Md.', teamId: 'syamsul', bobot: 15, skor: 11.5, status: 'proses', link: OFFICIAL_URLS.eval, temuan: 'Perlu melengkapi narasi analisis kendala pada 2 RO dengan gap PCRO.' },
     { id: 'ev-4', kode: 'EV-04', area: 'Evaluasi Akuntabilitas & Maturitas Manajemen Risiko (MR)', pic: 'Nazmul Asri, S.Si.', teamId: 'nazmul', bobot: 10, skor: 7.8, status: 'menunggu', link: OFFICIAL_URLS.eval, temuan: 'Pemantauan mitigasi risiko triwulanan sedang diverifikasi.' },
     { id: 'ev-5', kode: 'EV-05', area: 'Audit Silang, SPIP & Efektivitas Tindak Lanjut CAPA', pic: 'Nanda Siska Yasinta, S.T', teamId: 'nanda', bobot: 10, skor: 7.5, status: 'proses', link: OFFICIAL_URLS.eval, temuan: 'Verifikasi bukti penutupan CAPA hasil pengawasan internal.' },
@@ -3208,9 +3207,6 @@ function auditGuard(home){
    row.classList.remove('ok','wait')
   }
  }
- home.querySelector('.lg-ring b').textContent='—';
- home.querySelector('.lg-ring svg')?.remove();
- home.querySelector('.lg-pair').textContent='Data belum lengkap';
  home.querySelector('.lg-focus h2').textContent=liveSheetsRuntime.inFlight||liveSheetsRuntime.status==='idle'?'Memeriksa data pelaporan':'Data pelaporan belum lengkap';
  const act=home.querySelector('.lg-action');
  act.dataset.lgDo='sync';act.textContent='Sinkronkan';
@@ -3507,7 +3503,6 @@ function openTeam360Modal(teamId) {
         <div>
           <div style="font-size:15px; font-weight:800;">${esc(t.pic)}</div>
           <div style="font-size:12px; color:var(--text-muted);">${esc(t.jabatan || t.name)}</div>
-          <div style="font-size:11.5px; color:var(--text-muted); margin-top:2px;" class="mono">NIP: ${esc(t.nip || 'Belum diisi')} · Fungsi: ${esc(t.fungsi || '-')}</div>
         </div>
       </div>
       <div style="text-align:right;">
@@ -3559,7 +3554,7 @@ function recalcCaputPreview(autoSetPcro = false) {
       <button type="button" class="btn btn-sm" onclick="recalcCaputPreview(true)">Samakan PCRO (${autoPcro}%)</button>
     </div>
     <div style="font-size:11.5px; font-weight:700; color:${anomaly ? '#e11d48' : '#059669'};">
-      ${anomaly ? '⚠️ Terdeteksi Anomali SAKTI (Gap ≥ 15%) — Wajib mengisi Keterangan / Penjelasan Anomali!' : '✓ Rasio PCRO dan Serapan Anggaran selaras (Bebas anomali SAKTI).'}
+      ${anomaly ? '⚠️ Terdeteksi Anomali (Gap ≥ 15%) — Wajib mengisi Keterangan / Penjelasan Anomali!' : '✓ Rasio PCRO dan Serapan Anggaran selaras (Bebas anomali SAKTI).'}
     </div>`;
 }
 
@@ -4025,7 +4020,7 @@ function openRobotAssistantModal() {
     </div>
   `, `
     <button class="btn" onclick="closeModal()">Tutup</button>
-    <button class="btn" onclick="closeModal(); openSyncHubShortcut();">⚡ Sinkron Sheets</button>
+    <button class="btn" onclick="closeModal(); syncAllLiveFromGoogleSheets({silent:false,reason:'assistant'});">⚡ Sinkron Sheets</button>
     <button class="btn btn-primary" onclick="closeModal(); window.print();">🖨️ Cetak Laporan</button>
   `);
 }
@@ -4078,7 +4073,7 @@ const NAV_ITEMS = [
 const EXTRA_TAB_META = {
   overview: { label: 'LUNGGI · Digital Workspace Perencanaan', sub: 'Monitoring Pelaporan Rutin Awal Bulan · Loka POM di Kabupaten Sambas' },
   whatsapp: { label: 'Log Aktivitas', sub: 'Jejak Pembaruan & Audit Monitoring Pelaporan' },
-  settings: { label: 'Pengaturan & Backup', sub: 'Master Tim Kerja (NIP & Fungsi), Batas Waktu, Backup JSON & Integrasi Sheets' }
+  settings: { label:'Pengaturan', sub:'Jadwal pelaporan dan profil tim kerja' }
 };
 
 function setTab(id, teamFilter = null) {
@@ -4174,7 +4169,7 @@ function renderChrome() {
         ${state.portalLinks.filter(l => ['lkj_interim','eval_internal'].includes(l.category)).slice(0, 2).map(lk => `
           <a href="${esc(lk.url)}" target="_blank" rel="noopener" title="${esc(lk.title)}" style="display:flex; align-items:center; justify-content:center; gap:5px; padding:6px 6px; border-radius:10px; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.12); color:#f1f5f9; text-decoration:none; font-size:10.5px; font-weight:600;">
             ${linkBrandIcon(lk.iconType, 16)}
-            <span>${esc(lk.category === 'lkj_interim' ? 'Lapkin Interim' : 'Evaluasi')}</span>
+            <span>${esc(lk.category === 'lkj_interim' ? 'Lapkin Interim' : 'Laporan Evaluasi Internal')}</span>
           </a>
         `).join('')}
       </div>`;
@@ -4460,7 +4455,6 @@ function renderOverview() {
                 </button>
               </div>
               <div class="no-print" style="display:flex; flex-wrap:wrap; gap:6px; padding-top:2px;">
-                <button class="btn btn-sm" style="background:linear-gradient(135deg,#b88218,#d4a02c); color:#fffdf7; border:1px solid rgba(254,243,199,0.55); font-weight:700; font-size:11.5px; padding:5px 10px;" onclick="openExecutiveBriefModal()">📋 Ringkasan Kepala Loka</button>
                 <button class="btn btn-sm" style="background:rgba(255,255,255,0.14); color:#fff; border-color:rgba(245,208,97,0.42); font-weight:700; font-size:11.5px; padding:5px 10px;" onclick="syncAllLiveFromGoogleSheets({ silent: false, reason: 'hero-btn' })" title="Tarik ulang data terbaru langsung dari Google Sheets Caput, RHPK & RAPK">🔄 Sinkron Live</button>
                 <button class="btn btn-sm" style="background:rgba(255,255,255,0.12); color:#fff; border-color:rgba(245,208,97,0.32); font-weight:700; font-size:11.5px; padding:5px 10px;" onclick="openRobotAssistantModal()">🤖 Asisten AI</button>
               </div>
@@ -4515,13 +4509,6 @@ function renderOverview() {
             </div>
           </div>
           <div style="padding:9px 11px; border-radius:11px; background:rgba(13,30,54,0.56); border:1px solid rgba(245,208,97,0.28);">
-            <div style="display:flex; justify-content:space-between; align-items:center; font-size:11px; margin-bottom:5px;">
-              <span style="color:#f5ebd6; font-weight:700;">KEPATUHAN BULAN INI</span>
-              <strong class="tabular" style="color:#86efac; font-size:13px;">${s.pct}% · ${s.totalValid}/${s.totalItems}</strong>
-            </div>
-            <div style="height:6px; border-radius:999px; background:rgba(255,255,255,0.18); overflow:hidden;">
-              <div style="height:100%; width:${s.pct}%; border-radius:999px; background:linear-gradient(90deg,#d4a02c 0%,#f5d061 52%,#4ade80 100%); box-shadow:0 0 10px rgba(245,208,97,0.45);"></div>
-            </div>
             <div class="tabular" style="display:flex; justify-content:space-between; gap:6px; font-size:10px; color:#f5ebd6; margin-top:5px;">
               <span id="radar-sync-note" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(liveSyncNote)}</span>
               <span id="hero-live-clock" class="mono" style="color:#fef08a; flex-shrink:0;">${esc(clkNow.short)}</span>
@@ -5609,7 +5596,7 @@ function buildWaMessage() {
       out.push(`• KK RHPK: ${icon[r.status]} ${STATUS_META[r.status].label} (${r.count})`);
       out.push(`• RAPK IKU: ${icon[k.status]} ${STATUS_META[k.status].label} (${k.count})`, ``);
     });
-    out.push(`Batas waktu: RHPK Tgl ${state.deadlines.rhpk} · Caput SAKTI Tgl ${state.deadlines.caput} · RAPK Tgl ${state.deadlines.rapk}.`, ``, `*Tautan Pengisian Resmi:*`, ...state.portalLinks.slice(0, 3).map(lk => `• ${lk.title}: ${lk.url}`), ``, `Terima kasih atas kerja sama Bapak/Ibu. 🙏`);
+    out.push(`Batas waktu: RHPK Tgl ${state.deadlines.rhpk} · Caput Tgl ${state.deadlines.caput} · RAPK Tgl ${state.deadlines.rapk}.`, ``, `*Tautan Pengisian Resmi:*`, ...state.portalLinks.slice(0, 3).map(lk => `• ${lk.title}: ${lk.url}`), ``, `Terima kasih atas kerja sama Bapak/Ibu. 🙏`);
     return out.join('\n');
   }
   if (ui.waMode === 'japri') {
@@ -5680,7 +5667,12 @@ function launchWa() {
 
 // =============================================================================
 // SETTINGS
-// =============================================================================
+function reportDates(){
+ const year=getActiveYear();
+ const saved=state.deadlines.reports?.[year];
+ return [['lkj_interim','Lapkin Interim','08'],['eval_internal','Laporan Evaluasi Internal','11']].map(([key,name,day])=>
+  [key,name,saved?.[key]??(year===2026?'2027-01-'+day:'')]);
+}
 function renderSettings() {
   const allEmp = getAllEmployees();
   const customCount = allEmp.filter(e => hasCustomPhoto(e.name)).length;
@@ -5688,81 +5680,19 @@ function renderSettings() {
 
   return `
     <div class="animate-3d" style="display:flex; flex-direction:column; gap:18px;">
-      <div class="grid-2">
         <div class="card card-pad" style="display:flex; flex-direction:column; gap:14px;">
           <div><h2 class="card-title">Batas Waktu Pelaporan Awal Bulan</h2><p class="card-sub">Tanggal cut-off setiap bulan (1–28)</p></div>
-          <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:10px;">
-            <div><label class="field-label">RHPK</label><input id="dl-rhpk" class="input tabular" style="width:100%" type="number" min="1" max="28" value="${state.deadlines.rhpk}"/></div>
-            <div><label class="field-label">Caput SAKTI</label><input id="dl-caput" class="input tabular" style="width:100%" type="number" min="1" max="28" value="${state.deadlines.caput}"/></div>
-            <div><label class="field-label">RAPK</label><input id="dl-rapk" class="input tabular" style="width:100%" type="number" min="1" max="28" value="${state.deadlines.rapk}"/></div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr));gap:10px">
+<div><label for="dl-rhpk" class="field-label">RHPK</label><input id="dl-rhpk" class="input tabular" style="width:100%" type="number" required min="1" max="28" value="${state.deadlines.rhpk}"/></div>
+<div><label for="dl-caput" class="field-label">Caput</label><input id="dl-caput" class="input tabular" style="width:100%" type="number" required min="1" max="28" value="${state.deadlines.caput}"/></div>
+<div><label for="dl-rapk" class="field-label">RAPK</label><input id="dl-rapk" class="input tabular" style="width:100%" type="number" required min="1" max="28" value="${state.deadlines.rapk}"/></div>
+          </div>
+          <div class="card-sub">Tanggal khusus laporan tahun ${getActiveYear()} · Disimpan di browser ini</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px">
+           ${reportDates().map(([key,name,date])=>`<div><label for="dl-${key}" class="field-label">${name}</label><input id="dl-${key}" class="input tabular" style="width:100%;min-width:0" type="date" min="${getActiveYear()}-01-01" max="${getActiveYear()+1}-12-31" value="${esc(date)}"></div>`).join('')}
           </div>
           <div><button class="btn btn-primary" onclick="saveDeadlines()">Simpan Jadwal</button></div>
         </div>
-
-        <div class="card card-pad" style="display:flex; flex-direction:column; gap:14px;">
-          <div><h2 class="card-title">Backup, Ekspor &amp; Aplikasi Offline</h2><p class="card-sub">Unduh rekap Excel (.csv), cadangan penuh (.json + foto), atau file aplikasi offline (.html)</p></div>
-          <div style="display:flex; flex-wrap:wrap; gap:8px;">
-            <button class="btn btn-success" onclick="downloadStandaloneApp()">⬇️ Unduh Aplikasi (.html)</button>
-            <button class="btn btn-primary" onclick="exportAllCSV()">Unduh Excel (.csv)</button>
-            <button class="btn" onclick="exportJSON()">Backup JSON</button>
-            <label class="btn" style="cursor:pointer;">Restore JSON<input type="file" accept=".json" onchange="importJSON(event)" hidden/></label>
-            <button class="btn btn-danger-soft" onclick="resetDemo()">Reset Contoh</button>
-          </div>
-          <div style="font-size:11.5px; color:var(--text-muted);">
-            Periode tersimpan akurat per bulan: <strong class="tabular">${Object.keys(state.periodSnapshots || {}).length || 1} bulan</strong> · Revisi lokal: <strong class="tabular">#${state.revision || 1}</strong>
-          </div>
-        </div>
-      </div>
-
-      <div id="sync-hub-section" class="card">
-        <div class="card-header" style="background:linear-gradient(90deg, rgba(16,185,129,0.10), rgba(2,132,199,0.09));">
-          <div>
-            <h2 class="card-title">⚡ Pusat Sinkronisasi Real-Time &amp; Integrasi Google Sheets</h2>
-            <p class="card-sub">Sinkron otomatis multi-tab, 2-arah ke Google Sheets (Apps Script), serta impor langsung dari Spreadsheet resmi</p>
-          </div>
-          <span class="badge tabular" style="background:${state.syncWebhookUrl ? 'rgba(2,132,199,0.15)' : 'rgba(16,185,129,0.15)'}; color:${state.syncWebhookUrl ? '#0284c7' : '#059669'};">
-            ${state.syncWebhookUrl ? `Cloud Aktif · Rev #${state.revision}` : `Multi-Tab Live · Rev #${state.revision}`}
-          </span>
-        </div>
-        <div class="card-pad" style="display:flex; flex-direction:column; gap:14px;">
-          <div class="grid-2">
-            <div style="display:flex; flex-direction:column; gap:8px;">
-              <label class="field-label">URL Web App Google Apps Script (Sinkronisasi Cloud 2-Arah)</label>
-              <div style="display:flex; gap:8px;">
-                <input id="webhook-url" class="input mono" style="flex:1" value="${esc(state.syncWebhookUrl || '')}" placeholder="https://script.google.com/macros/s/.../exec"/>
-                <button class="btn btn-primary" onclick="saveWebhook()">Simpan</button>
-              </div>
-              <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
-                <label style="font-size:11.5px; color:var(--text-muted);">Interval Auto-Sync:</label>
-                <select id="poll-sec" class="select" onchange="state.syncAutoPollSec=Number(this.value); saveState({skipCloud:true}); startAutoPoll(); showToast('Interval auto-sync diperbarui.','info');">
-                  <option value="15" ${Number(state.syncAutoPollSec) === 15 ? 'selected' : ''}>Tiap 15 detik (Cepat)</option>
-                  <option value="30" ${Number(state.syncAutoPollSec) === 30 ? 'selected' : ''}>Tiap 30 detik (Standar)</option>
-                  <option value="60" ${Number(state.syncAutoPollSec) === 60 ? 'selected' : ''}>Tiap 60 detik (Hemat)</option>
-                  <option value="0" ${Number(state.syncAutoPollSec) === 0 ? 'selected' : ''}>Manual saja</option>
-                </select>
-                <button class="btn btn-sm" onclick="openAppsScriptModal()">📜 Ambil Kode Apps Script</button>
-              </div>
-            </div>
-
-            <div style="display:flex; flex-direction:column; justify-content:space-between; gap:10px; padding:12px 14px; border-radius:12px; background:var(--surface-subtle); border:1px solid var(--border);">
-              <div style="font-size:12px;">
-                <strong>Sinkronisasi Instan dengan Google Sheets Resmi:</strong>
-                <div style="color:var(--text-muted); font-size:11.5px; margin-top:2px;">
-                  Sinkron terakhir: <strong class="tabular">${esc(state.lastSyncedAt || 'Belum pernah sinkron cloud')}</strong>${syncRuntime.lastError ? ` · <span style="color:#e11d48;">${esc(syncRuntime.lastError)}</span>` : ''}
-                </div>
-              </div>
-              <div style="display:flex; flex-wrap:wrap; gap:7px;">
-                <button class="btn btn-sm btn-primary" onclick="syncPushNow(false)">⬆️ Push ke Cloud</button>
-                <button class="btn btn-sm btn-success" onclick="syncPullNow(false)">⬇️ Tarik dari Cloud</button>
-                <button class="btn btn-sm" onclick="pullFromOfficialSheet('caput')">📊 Tarik Sheets Caput</button>
-                <button class="btn btn-sm" onclick="pullFromOfficialSheet('rapk')">🎯 Tarik Sheets RAPK</button>
-                <button class="btn btn-sm" onclick="openSheetPasteModal('rapk')">📋 Tempel Excel/Sheets</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
       <div id="photo-gallery-section" class="card">
         <div class="card-header" style="background:linear-gradient(90deg, rgba(2,132,199,0.08), rgba(16,185,129,0.07), rgba(245,158,11,0.07));">
           <div>
@@ -5830,10 +5760,10 @@ function renderSettings() {
       </div>
 
       <div class="card">
-        <div class="card-header"><div><h2 class="card-title">Master Tim Kerja &amp; Profil Ketua Tim</h2><p class="card-sub">Daftar Ketua Tim Kerja Loka POM di Kabupaten Sambas · Klik foto atau tombol Ubah untuk melengkapi NIP &amp; Fungsi</p></div><button class="btn btn-primary btn-sm" onclick="openTeamModal(null)">+ Tambah Tim</button></div>
+        <div class="card-header"><div><h2 class="card-title">Master Tim Kerja &amp; Profil Ketua Tim</h2><p class="card-sub">Daftar Ketua Tim Kerja Loka POM di Kabupaten Sambas · Klik foto atau tombol Ubah untuk memperbarui profil</p></div><button class="btn btn-primary btn-sm" onclick="openTeamModal(null)">+ Tambah Tim</button></div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Ketua Tim Kerja</th><th>Tim Kerja / Klaster</th><th>NIP</th><th>Fungsi</th><th class="text-right">Aksi</th></tr></thead>
+            <thead><tr><th>Ketua Tim Kerja</th><th>Tim Kerja / Klaster</th><th>Fungsi</th><th class="text-right">Aksi</th></tr></thead>
             <tbody>
               ${state.teams.map((t, i) => `
                 <tr>
@@ -5847,7 +5777,6 @@ function renderSettings() {
                     </div>
                   </td>
                   <td style="font-weight:700"><span class="badge-dot" style="display:inline-block; background:${TEAM_COLORS[i % TEAM_COLORS.length].hex}; margin-right:8px;"></span>${esc(t.name)}</td>
-                  <td class="mono tabular" style="${t.nip ? 'font-weight:600;' : 'color:var(--text-muted); font-style:italic;'}">${esc(t.nip || 'Belum diisi')}</td>
                   <td><span class="badge" style="background:rgba(0,166,81,0.12); color:#008E46; font-weight:700;">${esc(t.fungsi || '-')}</span></td>
                   <td class="text-right" style="white-space:nowrap;">
                     <button class="btn btn-sm" onclick="openPhotoModal('${jsEsc(t.pic)}', event)">📷 Foto</button>
@@ -6052,22 +5981,31 @@ function createItem(type) {
 }
 function openTeamModal(id) {
   const t = id ? getTeam(id) : { id: '', name: '', pic: '', jabatan: '', nip: '', fungsi: '', phone: '' };
-  openModal(id ? `Ubah ${t.name}` : 'Tambah Tim Kerja', 'Data Ketua Tim Kerja (NIP & Fungsi)', `
+  openModal(id ? `Ubah ${t.name}` : 'Tambah Tim Kerja', 'Data Ketua Tim Kerja', `
     ${id ? `<div style="display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 12px; border-radius:12px; background:var(--surface-subtle); border:1px solid var(--border);"><div style="display:flex; align-items:center; gap:10px;">${renderAvatar(t.pic, 46, t.id, true)}<div><div style="font-weight:700; font-size:13px;">${esc(t.pic)}</div><div style="font-size:11.5px; color:var(--text-muted)">Klik foto atau tombol untuk pasang foto asli</div></div></div><button type="button" class="btn btn-sm btn-primary" onclick="openPhotoModal('${jsEsc(t.pic)}', event)">📷 Ganti Foto</button></div>` : ''}
-    <div class="grid-2"><div><label class="field-label">Nama Tim Kerja / Klaster</label><input id="t-name" class="input" style="width:100%" value="${esc(t.name)}"/></div><div><label class="field-label">Nama Ketua Tim (PIC)</label><input id="t-pic" class="input" style="width:100%" value="${esc(t.pic)}"/></div><div><label class="field-label">NIP (18 Digit)</label><input id="t-nip" class="input mono" style="width:100%" placeholder="Contoh: 199501012020122001" value="${esc(t.nip || '')}"/></div><div><label class="field-label">Fungsi</label><input id="t-fungsi" class="input" style="width:100%" placeholder="Contoh: Pemeriksaan / Pengujian / Infokom / Penindakan / Tata Usaha" value="${esc(t.fungsi || '')}"/></div></div>
-    <div><label class="field-label">No. WhatsApp (Opsional — hanya untuk tombol kirim pengingat WA)</label><input id="t-phone" class="input mono" style="width:100%" placeholder="628xxxxxxxxxx" value="${esc(t.phone || '')}"/></div>`, `<button class="btn" onclick="closeModal()">Batal</button><button class="btn btn-primary" onclick="saveTeam('${id || ''}')">Simpan</button>`);
+<div class="grid-2"><div><label class="field-label">Nama Tim Kerja / Klaster</label><input id="t-name" class="input" style="width:100%" value="${esc(t.name)}"/></div><div><label class="field-label">Nama Ketua Tim (PIC)</label><input id="t-pic" class="input" style="width:100%" value="${esc(t.pic)}"/></div><div style="grid-column:1/-1"><label class="field-label">Fungsi</label><input id="t-fungsi" class="input" style="width:100%" placeholder="Contoh: Pemeriksaan / Pengujian / Infokom / Penindakan / Tata Usaha" value="${esc(t.fungsi || '')}"/></div></div>
+    `,`<button class="btn" onclick="closeModal()">Batal</button><button class="btn btn-primary" onclick="saveTeam('${id || ''}')">Simpan</button>`);
 }
 function saveTeam(id) {
-  const name = document.getElementById('t-name').value.trim(), pic = document.getElementById('t-pic').value.trim(), nip = document.getElementById('t-nip').value.trim().replace(/[^0-9 ]/g,''), fungsi = document.getElementById('t-fungsi').value.trim(), phone = document.getElementById('t-phone').value.trim().replace(/[^0-9]/g,'');
+  const [name,pic,fungsi]=['t-name','t-pic','t-fungsi'].map(id=>document.getElementById(id).value.trim());
   if (!name || !pic) return showToast('Nama Tim dan Nama Ketua Tim wajib diisi.', 'warning');
-  if (id) { const t = state.teams.find(x => x.id === id); if (t) Object.assign(t, { name, pic, nip, fungsi, phone }); }
-  else state.teams.push({ id: 'tim-' + Date.now(), name, pic, jabatan: '', nip, fungsi, phone });
-  saveState(); closeModal(); showToast('Data Ketua Tim (NIP & Fungsi) disimpan.'); render();
+  if (id) { const t=state.teams.find(x=>x.id===id); if(t) Object.assign(t,{name,pic,fungsi}); }
+  else state.teams.push({id:'tim-'+Date.now(),name,pic,jabatan:'',nip:'',fungsi,phone:''});
+  saveState(); closeModal(); showToast('Data Ketua Tim disimpan.'); render();
 }
 function saveDeadlines() {
-  state.deadlines.rhpk = Number(document.getElementById('dl-rhpk').value) || 4;
-  state.deadlines.caput = Number(document.getElementById('dl-caput').value) || 6;
-  state.deadlines.rapk = Number(document.getElementById('dl-rapk').value) || 8;
+  const monthly={},dates={};
+  for(const key of ['rhpk','caput','rapk']){
+    const input=document.getElementById('dl-'+key);
+    if(!input.reportValidity())return;
+    monthly[key]=input.valueAsNumber;
+  }
+  for(const [key] of reportDates()){
+    const input=document.getElementById('dl-'+key);
+    if(!input.reportValidity())return;
+    dates[key]=input.value;
+  }
+  state.deadlines={...state.deadlines,...monthly,reports:{...state.deadlines.reports,[getActiveYear()]:dates}};
   saveState(); showToast('Jadwal cut-off diperbarui.'); render();
 }
 function saveWebhook() {
@@ -7140,11 +7078,11 @@ SOFTWARE.
   const countOpen = list=>(list||[]).filter(v=>v.status!=='terverifikasi').length;
   const cap = v=>Math.max(0,Math.min(100,Number(v)||0));
   const classes=NAV_ITEMS.map(item=>item.id);
-  const labels=['Beranda','Capaian Output','Kertas Kerja RHPK','Capaian RAPK','Lapkin Interim','Evaluasi Internal','Dokumen dan Tahun Anggaran'];
+  const labels=['Beranda','Capaian Output','Kertas Kerja RHPK','Capaian RAPK','Lapkin Interim','Laporan Evaluasi Internal','Dokumen dan Tahun Anggaran'];
   const glyphNav=['LayoutDashboard','ChartColumnBig','ClipboardList','Target','FileText','ClipboardCheck','FolderOpen'];
   const tabs={
     overview:'Pelaporan bulanan',caput:'Capaian Output',rhpk:'Kertas Kerja RHPK',rapk:'Capaian RAPK',
-    lkj_interim:'Laporan Kinerja Interim',eval_internal:'Evaluasi Internal',documents:'Dokumen dan tahun anggaran',whatsapp:'Koordinasi tim',settings:'Pengaturan'
+    lkj_interim:'Laporan Kinerja Interim',eval_internal:'Laporan Evaluasi Internal',documents:'Dokumen dan tahun anggaran',whatsapp:'Koordinasi tim',settings:'Pengaturan'
   };
   const htm = v=>esc(String(v??''));
   function reportRows(s) {
@@ -7167,7 +7105,7 @@ SOFTWARE.
   function focusOf(rows,s) {
     const focus=rows.filter(r=>r.left).sort((a,b)=>a.day-b.day)[0];
     if (!s.totalItems) return {heading:'Belum ada data pelaporan',sub:'Periksa dokumen tahun anggaran atau sinkronkan Google Sheets.',action:'Sinkronkan data',button:'sync',icon:'RefreshCw'};
-    if (!focus) return {heading:'Isian pelaporan sudah lengkap',sub:'Kelengkapan diperiksa otomatis untuk '+state.currentPeriod+'.',action:'Lihat ringkasan',button:'brief',icon:'FileCheck2'};
+if (!focus) return {heading:'Isian pelaporan sudah lengkap',sub:'Kelengkapan diperiksa otomatis untuk '+state.currentPeriod+'.',action:'Sinkronkan',button:'sync',icon:'RefreshCw'};
     const {key,unit,left}=focus;
     const items=state[key].filter(v=>v.status!=='terverifikasi');
     const teamSet=new Set(items.map(x=>x.teamId));
@@ -7217,7 +7155,7 @@ SOFTWARE.
     const cycles=[
       ['rhpk','Bulanan',dates+' '+rows[0].short.split(' ').slice(1).join(' '),s.totalItems-s.totalValid,'item',true],
       ['lkj_interim','Lapkin Interim','Jan, Apr, Jul, Okt',countOpen(state.lkjInterim),'komponen',[0,3,6,9].includes(m)],
-      ['eval_internal','Evaluasi internal','Jun dan Des',countOpen(state.evalInternal),'area',[5,11].includes(m)]
+      ['eval_internal','Laporan Evaluasi Internal','Jun dan Des',countOpen(state.evalInternal),'area',[5,11].includes(m)]
     ];
     return cycles.map(([dest,name,sub,n,unit,active])=>'<button type="button" class="lg-agenda" data-lg-tab="'+dest+'"><span class="lg-pin '+(active?'current':'')+'"></span><span><b>'+name+'</b><small>'+htm(sub)+'</small></span><span class="lg-acount">'+(n?n+' '+unit:'Tuntas')+'</span></button>').join('');
   }
@@ -7269,7 +7207,6 @@ SOFTWARE.
       if(data.lgTab) return go(data.lgTab);
       if(data.lgReview!=null){const d=devs[Number(data.lgReview)];if(d) openItemModal(d.kind,d.id);return;}
       if(data.lgDo==='sync') return syncAllLiveFromGoogleSheets({silent:false,reason:'hero-btn'});
-      if(data.lgDo==='brief') return openExecutiveBriefModal();
       if(data.lgDo==='copy') return copyLkjDeviationNotes();
       if(data.lgDo==='open') return listOpen(focus.key);
     });
@@ -7298,7 +7235,7 @@ SOFTWARE.
 
   const root=document.documentElement,head=one('.topbar-actions'),sidebar=one('.sidebar');
   const robot=one('.robot-fab'),theme=one('#theme-toggle'),gear=one('[aria-label="Pengaturan"]',head);
-  const brief=one('button[onclick*="openExecutiveBriefModal"]',head),statusBtn=one('#topbar-status-chip');
+  const statusBtn=one('#topbar-status-chip');
   let original=false,observing=false,prevTab,router,watchLive;
   // Restore static controls if this copy came from "Unduh Aplikasi".
   all('.lg-ui').forEach(n=>n.remove());
@@ -7475,8 +7412,6 @@ SOFTWARE.
       mobileWord.onclick=()=>go('overview');
       one('.topbar').prepend(mobileWord);
       iconButton(gear,'Settings','Pengaturan','lg-gear');
-      iconButton(brief,'FileChartColumn','Ringkasan pimpinan','lg-brief-icon');
-      brief.append(el('span','lg-brief-txt','Ringkasan pimpinan'));
       setThemeIcon();
       new MutationObserver(()=>{if(!one('.lg-theme',theme))setThemeIcon();}).observe(theme,{childList:true});
       const redraw=()=>{ try{nav();}catch(e){fail(e);} };
@@ -7771,6 +7706,30 @@ html:not([data-lg-classic]) .v4-home .v4-info{grid-template-columns:1fr;gap:4px;
 .v4-home .v4-info button.v4-cutoff{flex-direction:row;justify-content:space-between;align-items:center;padding:6px 8px}
 .v4-home .v4-cutoff strong{text-align:right;font-size:13px}
 }
+
+.sidebar-progress{display:none!important}
+.v4-home .lg-achieve .lg-kpi{grid-column:span 4!important}
+.v4-home .v4-info h2 button.edit-dates{width:auto;flex:none;margin-left:auto;white-space:nowrap;border:1px solid var(--border);padding:6px 10px;color:var(--accent-blue);border-radius:9px}
+.v4-home .v4-info h2 button.edit-dates:hover{background:var(--lg-hover)}
+.v4-home .v4-cutoff strong{margin-top:auto}
+.v4-home .lg-focus-btns button.v4-ui{color:white;border:1px solid #ffffff68;padding:8px 12px;border-radius:9px;font-size:13px}
+.v4-home .v4-figure{aspect-ratio:1;margin-right:5%}
+.v4-figure .robot-body{clip-path:polygon(0 45%,15% 45%,26% 35%,26% 0,100% 0,100% 100%,0 100%)}
+.v4-figure .wave-hand{position:absolute;inset:0;clip-path:polygon(0 0,26% 0,26% 35%,15% 46%,0 46%);transform-origin:14% 44%}
+.v4-figure .hello-wilda{position:absolute;left:67%;top:42%;display:block;padding:.36em .55em;background:#103456;color:#fff5c4;border:2px solid #6deee7;box-shadow:0 3px 7px #00254144;border-radius:8px;font:bold clamp(11px,1.12vw,16px)/1.2 system-ui;white-space:nowrap;transform:rotate(-6deg)}
+@keyframes lunggi-float{50%{transform:translateY(-5px)}}
+@keyframes lunggi-wave{0%,55%,100%{transform:rotate(0)}10%,30%{transform:rotate(-18deg)}20%,40%{transform:rotate(14deg)}}
+@media(prefers-reduced-motion:no-preference){
+.v4-assistant .v4-figure{animation:lunggi-float 3.8s ease-in-out infinite}
+.v4-figure .wave-hand{animation:lunggi-wave 3.8s ease-in-out infinite}
+}
+@media(max-width:650px){
+.v4-home .lg-achieve .lg-kpi{grid-column:1/-1!important}
+.v4-home .v4-info h2{font-size:14px;flex-wrap:wrap}
+.v4-home .v4-figure{margin-right:10%}
+.v4-home .v4-figure .hello-wilda{left:59%;top:48%;white-space:normal;text-align:center}
+.v4-home .v4-cutoff strong{margin-top:0;flex:none}
+}
 </style>
 <script id="lunggi-4-visual">
 (()=>{
@@ -7793,9 +7752,14 @@ function paint(){
  const info=make('aside','v4-info v4-ui');
  const head=make('h2','','Cut-off pengisian dokumen');
  head.prepend(icon(4));info.append(head);
+ const edit=make('button','edit-dates','Ubah jadwal');
+ edit.onclick=()=>setTab('settings');
+ head.append(edit);
  const work=make('div','v4-work v4-ui'),bot=make('button','v4-assistant');
  const figure=make('span','v4-figure'),picture=make('img','');
  picture.src=SIMONI_ROBOT_3D_IMG;picture.alt='';figure.append(picture);
+ const wave=picture.cloneNode();wave.className='wave-hand';picture.className='robot-body';
+ figure.append(wave,make('span','hello-wilda','Halo Wilda'));
  const copy=make('span','v4-intro');
  copy.append(make('strong','','Asisten LUNGGI'),make('span','','Lihat ringkasan pelaporan dan tim yang perlu diingatkan.'),make('b','','Buka asisten  →'));
  bot.append(figure,copy);bot.onclick=()=>openRobotAssistantModal();
@@ -7818,10 +7782,9 @@ function paint(){
   close.onclick=()=>{display(k==='reports'?'':'reports',false);control.find(x=>x[1]===k)[0].focus()};
   n.append(close)
  }
- const complete=find('.lg-complete');
- complete.tabIndex=0;complete.setAttribute('role','button');bind(complete,'reports');
- complete.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();complete.click()}};
- find('.lg-complete h2').textContent='Kepatuhan';
+ find('.lg-complete').remove();
+ const details=make('button','btn btn-sm v4-ui','Rincian pelaporan');
+ bind(details,'reports');find('.lg-focus-btns').append(details);
  find('.lg-kpi.caput .lg-kpi-label').textContent='Output';
  find('.lg-kpi.rapk .lg-kpi-label').textContent='RAPK';
  find('.lx-team .lg-kpi-label').textContent='RHPK';
@@ -7838,14 +7801,14 @@ function paint(){
  panels.reports.querySelector('.v4-close').before(scope);
  const rows=[...home.querySelectorAll('.lg-record[data-cutoff]')];
  const deadlines=rows.sort((a,b)=>a.dataset.day-b.dataset.day).map(row=>[
-  row.dataset.lgTab,row.querySelector('.lg-name b').textContent,row.dataset.cutoff
+  row.dataset.lgTab,row.querySelector('.lg-name b').textContent,new Date(getActiveYear(),getPeriodMonthIdx()+1,Number(row.dataset.day))
  ]);
- // Tenggat khusus laporan akhir 2026, tidak berulang tiap bulan.
- if(getActiveYear()===2026)deadlines.push(
-  ['lkj_interim','Lapkin Interim','08 Januari 2027'],
-  ['eval_internal','Evaluasi Internal','11 Januari 2027']
- );
- for(const [key,name,date] of deadlines){
+ for(const [key,name,date] of reportDates()){
+  if(date)deadlines.push([key,name,new Date(date+'T00:00:00')]);
+ }
+ deadlines.sort((a,b)=>a[2]-b[2]);
+ for(const [key,name,when] of deadlines){
+  const date=when.toLocaleDateString('id-ID',{day:'2-digit',month:'long',year:'numeric'});
   const button=make('button','v4-cutoff');
   button.dataset.lgTab=key;
   button.append(make('span','',name),make('strong','',date));
