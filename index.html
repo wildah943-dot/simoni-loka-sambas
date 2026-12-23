@@ -1,7 +1,12 @@
 <!DOCTYPE html>
-<html lang="id" data-theme="light">
+<html lang="id" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
+  <script>
+    try {
+      if (localStorage.getItem('simoni_loka_sambas_theme_v8') === 'light') document.documentElement.dataset.theme = 'light';
+    } catch (_) {}
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>LUNGGI · Digital Workspace Perencanaan | Loka POM di Kabupaten Sambas</title>
   <meta name="description" content="LUNGGI Digital Workspace Perencanaan — Monitoring pelaporan rutin awal bulan (Capaian Output, Kertas Kerja RHPK, Capaian RAPK, Lapkin Interim & Evaluasi Internal) Loka POM di Kabupaten Sambas — Badan POM RI." />
@@ -2292,9 +2297,9 @@ const ui = {
 function safeStorageGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
 function safeStorageSet(k, v) { try { window.localStorage.setItem(k, v); } catch (e) {} }
 
-// Theme (Default: Tema 5 Krem Emas Keraton Sambas)
+// Gunakan tema gelap kecuali pengguna memilih tema terang.
 function initTheme() {
-  const saved = safeStorageGet(THEME_KEY) || 'light';
+  const saved = safeStorageGet(THEME_KEY) === 'light' ? 'light' : 'dark';
   document.documentElement.setAttribute('data-theme', saved);
   updateThemeButton();
 }
@@ -7974,10 +7979,7 @@ paint()
           (NAV_ITEMS.some(n => n.id === view.tab) || Object.hasOwn(EXTRA_TAB_META, view.tab))) {
         state.activeTab = view.tab;
       }
-      if (['dark','light'].includes(view.theme)) {
-        document.documentElement.dataset.theme = view.theme;
-        updateThemeButton();
-      }
+      initTheme();
       render();
       showToast('LUNGGI telah diperbarui ke versi terbaru.', 'success');
     } catch (_) { /* Penyimpanan peramban dibatasi. */ }
@@ -8021,7 +8023,7 @@ paint()
       if (saved && (saved.currentPeriod !== state.currentPeriod || saved.activeYear !== state.activeYear)) return;
       if (!saved && state.currentPeriod !== getDefaultReportingPeriod(2026)) return;
       sessionStorage.setItem(key, JSON.stringify({version, at:Date.now(), tab:state.activeTab,
-        period:state.currentPeriod, year:state.activeYear, theme:document.documentElement.dataset.theme}));
+        period:state.currentPeriod, year:state.activeYear}));
       location.replace(next.href);
     } catch (_) { /* Jaringan terputus atau penyimpanan dibatasi. Coba lagi pada siklus berikut. */ }
     finally {
