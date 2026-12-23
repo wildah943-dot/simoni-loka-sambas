@@ -3766,8 +3766,11 @@ function getTeam(id) { return state.teams.find(t => t.id === id) || { id, name: 
 // PIC individu RO terpisah dari tim induk agar arsip validasi dan penugasan IKU tetap utuh.
 function caputPic(ro) {
   if (getActiveYear() === 2026 && ['3165.CAB.001', '3165.CAN.001'].includes(ro.kode))
-    return { id: 'jaka', name: 'PIC: Jaka', pic: 'Jaka, S.P' };
-  return getTeam(ro.teamId);
+    return { id: 'jaka', name: 'PIC: Jaka, S.P.', pic: 'Jaka, S.P.' };
+  const team = getTeam(ro.teamId);
+  if (!team.pic || team.pic === '-') return team;
+  const fullName = team.pic.trim().replace(/, SH\.?$/, ', S.H.').replace(/, (S\.T|S\.P|S\.TP)$/, ', $1.');
+  return { ...team, name: 'Ketua: ' + fullName };
 }
 function getTeamColor(id) { return TEAM_COLORS[Math.max(0, state.teams.findIndex(t => t.id === id)) % TEAM_COLORS.length]; }
 
@@ -5760,7 +5763,6 @@ function renderCaput() {
                         ${renderAvatar(t.pic, 34, t.id, true)}
                         <div>
                           <div style="font-weight:700">${esc(t.name)}</div>
-                          <div style="font-size:11.5px; color:var(--text-muted)">${esc(t.id==='jaka' ? t.pic : t.pic.split(',')[0])}</div>
                         </div>
                       </div>
                     </td>
@@ -6199,7 +6201,7 @@ function openItemModal(type, id, localEdit=false) {
     <button class="btn" onclick="${fn}('${id}',null)">Simpan</button>
   `;
   if (type === 'caput') {
-    openModal(`Detail Capaian Output · ${item.kode}`, caputPic(item).id==='jaka' ? item.nama+' · PIC: Jaka, S.P' : item.nama, `
+    openModal(`Detail Capaian Output · ${item.kode}`, caputPic(item).id==='jaka' ? item.nama+' · '+caputPic(item).name : item.nama, `
       <div class="grid-2">
         <div><label class="field-label">Tim Kerja</label><select id="f-team" class="select" style="width:100%">${tOpts}</select></div>
         <div><label class="field-label">Status</label><select id="f-status" class="select" style="width:100%">${sOpts}</select></div>
