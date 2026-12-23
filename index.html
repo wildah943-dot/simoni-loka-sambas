@@ -3168,6 +3168,71 @@ async function syncLiveRapkForMonth(mIdx, yr, cacheMap, state, lines) {
   return { ok: updated > 0, tabMissing: false, note: '', count: updated, filled: filledCount, total: state.rapk.length };
 }
 
+// Hanya kolom isian RHPK 2026. Kunci per gid, kode indikator, indeks dan awal judul kolom.
+const rhpkInputs26 = {
+  "936958098":["1A", {"5": "jumlahsampelyangdisamp", "8": "jumlahsampelyangsesuai", "11": "jumlahsampelyangsesuai", "15": "jumlahsampelyangsesuai", "18": "jumlahsampelyangdilaku", "22": "jumlahsampelyangdiujid", "23": "jumlahsampelyangdiujis", "26": "jumlahsampeldengankesi", "27": "jumlahsampelyangdilapo", "29": "jumlahsampelyangdilapo", "30": "jumlahsampelyangdilapo", "33": "jumlahlaporanmonitorin", "34": "jumlahlaporanyangharus"}],
+  "620092248":["1B", {"5": "jumlahsampelyangdiperi", "8": "jumlahsampelyangdiujis", "9": "jumlahsampelyangmasukl", "12": "jumlahsampelyangdisamp", "13": "jumlahseluruhsampelyan", "15": "jumlahsampelyangdiujis", "16": "jumlahseluruhsampelyan", "18": "jumlahkesimpulansampel", "21": "jumlahsuratyangditinda", "22": "jumlahsuratyangdikirim"}],
+  "288764043":["1C", {"5": "jumlahsampelyangdiperi", "8": "jumlahsampelyangdiujis", "9": "jumlahsampelyangmasukl", "12": "jumlahsampelyangdisamp", "13": "jumlahseluruhsampelyan", "15": "jumlahsampelyangdiujis", "16": "jumlahseluruhsampelyan", "18": "jumlahkesimpulansampel", "21": "jumlahsuratyangditinda", "22": "jumlahsuratyangdikirim"}],
+  "790431855":["1D", {"5": "jumlahsampelyangdiperi", "8": "jumlahsampelyangdiujis", "9": "jumlahsampelyangmasukl", "12": "jumlahsampeldenganpela", "13": "jumlahsampelyangdiperi", "15": "jumlahsampelyangdisamp", "16": "jumlahseluruhsampelyan", "18": "jumlahkesimpulansampel", "19": "jumlahsampelyangdiperi", "21": "jumlahsuratyangditinda", "22": "jumlahsuratyangdikirim"}],
+  "962078533":["3A", {"5": "jumlahsampelyangdiperi", "8": "jumlahsampelyangdiujis", "9": "jumlahsampelyangmasukl"}],
+  "2073968389":["3B", {"5": "jumlahsampelyangdiujid", "6": "jumlahsampelyangdiuji"}],
+  "1059171693":["3C", {"5": "jumlahsampelyangdiambi", "6": "jumlahsampelyangdiperi"}],
+  "786733693":["3D", {"5": "jumlahsampelyangdiperi", "6": "jumlahsampelyangdiperi"}],
+  "427784364":["3E", {"5": "jumlahsampelyangdiperi", "6": "jumlahsampelyangdiperi"}],
+  "1523589238":["3F", {"5": "jumlahsampelyangditind", "6": "totaljumlahsampelyangt"}],
+  "770028608":["5", {"5": "jumlahsampelyangdiperi", "8": "jumlahsampelyangdiujis", "9": "jumlahsampelyangmasukl"}],
+  "644594440":["5", {"5": "jumlahsampelyangdiambi", "6": "jumlahsampelyangdiperi"}],
+  "1706195273":["5", {"5": "jumlahsampelsesuaipara", "6": "totalsampelpirt"}],
+  "667639504":["5", {"5": "jumlahsampelyangdilaku", "6": "totalsampelpirt"}],
+  "1106706408":["5", {"5": "jumlahsampeltepatwaktu", "6": "totalsampelpirt"}],
+  "1848810248":["5", {"5": "jumlahsampelpirtyangdi", "6": "totaljumlahsampelyangt"}],
+  "19317663":["6", {"5": "jumlahrekomendasiyangd", "6": "jumlahrekomendasiyangd"}],
+  "1636166466":["6", {"5": "jumlahrekomendasiyangd", "6": "jumlahrekomendasiyangd"}],
+  "1049013520":["7", {"5": "jumlahrealisasipengawa", "8": "jumlahsaranayangdiperi", "9": "jumlahseluruhsaranayan", "11": "jumlahkesimpulanpengaw", "12": "jumlahsaranayangselesa", "14": "jumlahtindaklanjuthasi", "15": "jumlahseluruhtindaklan"}],
+  "1355552184":["7", {"5": "jumlahrealisasipengawa", "8": "jumlahsaranayangdiperi", "9": "jumlahseluruhsaranayan", "11": "jumlahkesimpulanpengaw", "12": "jumlahsaranayangselesa", "14": "jumlahtindaklanjuthasi", "15": "jumlahseluruhtindaklan"}],
+  "1902873325":["7", {"6": "jumlahrealisasipengawa", "9": "jumlahsaranayangdiperi", "10": "jumlahseluruhsaranayan", "12": "jumlahkesimpulanpengaw", "13": "jumlahsaranayangselesa", "15": "jumlahtindaklanjuthasi", "16": "jumlahseluruhtindaklan"}],
+  "1653994566":["8", {"6": "jumlahsaranayangdiperi", "7": "jumlahsaranayangdiperi", "9": "jumlahsaranayangditind", "10": "jumlahsaranayangdiperi", "12": "jumlahsaranayangdiberi", "13": "jumlahsaranayangdiperi"}],
+  "124644526":["9A", {"5": "jumlahtotalfasilitasya", "6": "jumlahtotalfasilitasya", "8": "ajumlahtotaltindaklanj", "9": "bjumlahtotalusulantind"}],
+  "209331763":["9B", {"5": "jumlahrealisasipengawa", "8": "jumlahsaranayangdiperi", "9": "jumlahsaranayangdiperi", "11": "jumlahkesimpulanpengaw", "12": "jumlahsaranayangselesa", "14": "jumlahtindaklanjuthasi", "15": "jumlahseluruhtindaklan"}],
+  "523963591":["9C", {"5": "jumlahrealisasipengawa", "8": "jumlahsaranayangdiperi", "9": "jumlahsaranayangdiperi", "11": "jumlahkesimpulanpengaw", "12": "jumlahsaranayangselesa", "14": "jumlahtindaklanjuthasi", "15": "jumlahseluruhtindaklan"}],
+  "1807740941":["9D", {"5": "jumlahrealisasipengawa", "8": "jumlahsaranayangdiperi", "9": "jumlahseluruhsaranayan", "11": "jumlahkesimpulanpengaw", "12": "jumlahsaranayangselesa", "14": "jumlahtindaklanjuthasi", "15": "jumlahseluruhtindaklan"}],
+  "564553390":["10", {"6": "jumlahsaranayangdiperi", "9": "jumlahsaranayangditind", "10": "jumlahsaranayangdiperi", "12": "jumlahsaranayangdiperi", "13": "jumlahsaranayangdiperi"}],
+  "491615243":["11A", {"5": "jumlahiklanyangselesai", "8": "jumlahiklanyangdilapor"}],
+  "299008876":["11B", {"5": "capaianjumlahiklanmedi", "8": "capaianjumlahiklanmedi", "11": "capaianjumlahiklanmedi", "14": "capaianjumlahiklanmedi", "18": "jumlahiklanyangevaluas", "19": "jumlahiklanyangdievalu", "21": "jumlahiklanyangdilapor", "22": "jumlahiklanyangdievalu"}],
+  "1938081983":["11C", {"5": "jumlahiklanyangselesai", "8": "jumlahiklanyangdilapor", "9": "jumlahiklanyangselesai", "11": "jumlahkeputusanhasilpe", "12": "jumlahseluruhkeputusan"}],
+  "453237055":["11D", {"5": "jumlahiklanyangselesai", "8": "jumlahiklanyangdilapor", "9": "jumlahiklanyangselesai", "11": "jumlahkeputusanhasilpe", "12": "jumlahseluruhkeputusan"}],
+  "1845135799":["11E", {"6": "jumlahiklanyangdiawasi", "10": "jumlahiklanyangdiawasi", "13": "jumlahiklanyangdiawasi", "16": "jumlahiklanyangdiawasi", "19": "jumlahiklanyangdiawasi", "23": "jumlahiklantepatwaktu"}],
+  "49183833":["29", {"5": "jumlahlabelproduktemba"}],
+  "816111110":["29", {"5": "jumlahlabelproduktemba", "6": "jumlahtargetpengawasan"}],
+  "623291590":["18A", {"6": "pengumpulandatausahami", "7": "seleksidanpenetapanusa", "8": "pelaksanaanbimbingante", "9": "pendampingancppobdalam", "10": "pendampinganpenyusunan", "11": "coachingesertifikasiak", "12": "terbitipcppobaprildes5", "14": "pelaporanfebdesbobot5", "16": "jumlahumkpanganolahany", "17": "jumlahumkpanganolahany", "18": "jumlahumkpanganolahany"}],
+  "803555099":["18B", {"6": "penetapantargetumkmoba", "7": "bimbinganteknisumkmoba", "8": "pendampinganumkmobatba", "9": "sertifikasiseptdesbobo", "10": "monitoringevaluasidanp", "12": "jumlahrekomendasiserti", "13": "jumlahrekomendasiserti", "14": "jumlahumkmobayangdidam"}],
+  "673847658":["18C", {"6": "penetapantargetumkmkos", "7": "bimbinganteknisumkmkos", "8": "pendampinganumkmkosmet", "9": "sertifikasiseptdesbobo", "10": "monevdanpelaporanseptd", "12": "jumlahrekomendasispacp", "13": "jumlahrekomendasispacp", "14": "jumlahumkmkosmetikyang"}],
+  "482357172":["19", {"8": "realisasiperkaratahunb", "9": "realisasiperkaracarryo", "11": "realisasiperkaratahunb", "12": "realisasiperkaracarryo", "14": "realisasiperkaratahunb", "15": "realisasiperkaracarryo", "17": "realisasiperkaratahunb", "18": "realisasiperkaracarryo"}]
+};
+function rhpkEvidence(row,cols) {
+ let any=false;
+ for (const col of cols) {
+  verifySheet(col<row.length,'Kolom pendukung tidak tersedia');
+  if(numberCell(row[col],'Isian RHPK')!==null)any=true;
+ }
+ return any;
+}
+async function rhpkProgress(ind,id,month,row,cacheMap) {
+ const [col,,,,shared]=ind.spec;
+ if(shared) return [43,49].includes(col)&&rhpkEvidence(row,[col-2,col-1])?'Terisi sebagian':'Belum terisi';
+ const results=await Promise.allSettled(ind.tabs.map(async ([gid])=>{
+  const [code,headers]=rhpkInputs26[gid];
+  const rows=await fetchGvizRows(id,gid===ind.firstGid?{}:{gid},cacheMap);
+  const head=rows[0];
+  verifySheet(cleanKey(head[4]).startsWith('bulan')&&Object.entries(headers).every(([i,key])=>cleanKey(head[i]).startsWith(key)),'Kolom pendukung berubah');
+  const matches=rows.slice(1).filter(r=>sameKey(r[4],month)&&String(r[0]).trim()==='13C'&&cleanKey(r[1]).endsWith('sambas')&&sameKey(r[2],code));
+  verifySheet(matches.length===1,'Baris pendukung tidak unik');
+  return rhpkEvidence(matches[0],Object.keys(headers));
+ }));
+ if(results.some(r=>r.value===true))return 'Terisi sebagian';
+ if(results.some(r=>r.status==='rejected'))return 'Belum dapat diperiksa';
+ return 'Belum terisi';
+}
 async function syncLiveRhpkForMonth(mIdx,yr,cacheMap,state,lines){
  const month=MONTH_LIST_ID[mIdx],seen=new Set(),stamp='Live · '+formatWibClock(new Date()).short.slice(0,5)+' WIB';
  verifySheet(state.rhpk.length===7,'Jumlah tim RHPK berubah');
@@ -3186,9 +3251,10 @@ async function syncLiveRhpkForMonth(mIdx,yr,cacheMap,state,lines){
    const deferred=ind.annual && mIdx!==11;
    const ratio=ind.code==='IKU 02'||ind.code==='IKU 15';
    if(ratio) verifySheet(sameKey(h[col-3],name)&&sameKey(h[col],'realisasi'),ind.label+' • kolom rasio berubah');
-   const emptyRatio=ratio && /^#DIV\/0!$/i.test(raw) && [row[col-2],row[col-1]].every(v=>!v||v==='-');
+   const emptyRatio=ratio && /^#DIV\/0!$/i.test(raw);
    const num=deferred||emptyRatio?null:numberCell(raw,ind.label);
-   return {code:ind.code,label:ind.label,filled:num!==null,deferred,val:deferred?'Akhir Thn':num===null?'':raw,auditCol:col}
+   const progress=deferred?'Akhir Thn':num!==null?'Lengkap':await rhpkProgress(ind,info.id,month,row,cacheMap);
+   return {progress,code:ind.code,label:ind.label,filled:num!==null,deferred,val:deferred?'Akhir Thn':num===null?'':raw,auditCol:col}
   }));
   const inds=indicators.filter(x=>!x.deferred),filled=inds.filter(x=>x.filled).length;
   item.liveIndicators=indicators;item.liveFilled=filled;item.liveTotal=inds.length;item.indikatorCount=links.length;
@@ -3204,7 +3270,7 @@ async function syncLiveRhpkForMonth(mIdx,yr,cacheMap,state,lines){
  const results=await Promise.allSettled(tasks);
  const errors=results.filter(r=>r.status==='rejected').map(r=>r.reason.message);
  verifySheet(!errors.length,errors.join(' • '));
- for(const x of state.rhpk)for(const i of x.liveIndicators)lines.push(i.label+' · '+sheetCol(i.auditCol)+' · '+(i.val||'Belum diisi'));
+ for(const x of state.rhpk)for(const i of x.liveIndicators)lines.push(i.label+' · '+sheetCol(i.auditCol)+' · '+(i.filled?i.progress+' · '+i.val:i.progress));
  return {ok:true}
 }
 function sheetCol(n){return n>=26?sheetCol(Math.floor(n/26)-1)+String.fromCharCode(65+n%26):String.fromCharCode(65+n)}
@@ -3220,7 +3286,7 @@ function reconcile(stage,m,results){
    const code=Number(ind.code.slice(-2)),a=rapk.get(code);
    if(!a||(!a._hasValue&&!ind.filled))return;
    const val=parseNumId(ind.val);
-   if(!a._hasValue||val===null||Math.abs(val-a.realisasi)>.005)notes.push(a.kode+' · '+ind.label+' • RHPK '+(ind.val||'kosong')+' / RAPK '+(a._hasValue?a.realisasi:'kosong'))
+   if(!a._hasValue||val===null||Math.abs(val-a.realisasi)>.005)notes.push(a.kode+' · '+ind.label+' • RHPK '+(ind.val||ind.progress||'Belum dapat diperiksa')+' / RAPK '+(a._hasValue?a.realisasi:'kosong'))
   })
  }
  for(const x of stage.caput)if(x._compare)notes.push(x._compare);
