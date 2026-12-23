@@ -3762,6 +3762,13 @@ function addLog(actor, action) {
 function esc(v) { return String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function jsEsc(v) { return String(v ?? '').replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 function getTeam(id) { return state.teams.find(t => t.id === id) || { id, name: id, pic: '-', phone: '', email: '' }; }
+
+// PIC individu RO terpisah dari tim induk agar arsip validasi dan penugasan IKU tetap utuh.
+function caputPic(ro) {
+  if (getActiveYear() === 2026 && ['3165.CAB.001', '3165.CAN.001'].includes(ro.kode))
+    return { id: 'jaka', name: 'PIC: Jaka', pic: 'Jaka, S.P' };
+  return getTeam(ro.teamId);
+}
 function getTeamColor(id) { return TEAM_COLORS[Math.max(0, state.teams.findIndex(t => t.id === id)) % TEAM_COLORS.length]; }
 
 // =============================================================================
@@ -4453,7 +4460,7 @@ function collectLkjDeviations() {
     if ((Number(x.realisasiVol || 0) > 0 && cap < 85) || hasNote) {
       list.push({
         kind: 'caput', id: x.id, kode: x.kode, nama: x.nama,
-        ketua: getTeam(x.teamId).pic, cap: Number(cap.toFixed(1)),
+        ketua: caputPic(x).pic, cap: Number(cap.toFixed(1)),
         targetTxt: `${x.targetVol} ${x.satuan}`,
         realTxt: `${x.realisasiVol} ${x.satuan}`,
         note: (isRealNote(x.kendala) ? x.kendala : (x.catatanReviewer || 'Progres RO di bawah 85% — perlu catatan kendala untuk Bab III Lapkin.')).trim()
@@ -5738,7 +5745,7 @@ function renderCaput() {
             <thead><tr><th>Kode &amp; Rincian Output</th><th>Tim / PIC</th><th class="text-right">Volume</th><th class="text-right">Capaian</th></tr></thead>
             <tbody>
               ${list.map(x => {
-                const t = getTeam(x.teamId);
+                const t = caputPic(x);
                 return `
                   <tr style="cursor:pointer;" onclick="openItemModal('caput','${x.id}')" title="Klik baris untuk mengubah data RO">
                     <td style="max-width:420px;">
@@ -5753,7 +5760,7 @@ function renderCaput() {
                         ${renderAvatar(t.pic, 34, t.id, true)}
                         <div>
                           <div style="font-weight:700">${esc(t.name)}</div>
-                          <div style="font-size:11.5px; color:var(--text-muted)">${esc(t.pic.split(',')[0])}</div>
+                          <div style="font-size:11.5px; color:var(--text-muted)">${esc(t.id==='jaka' ? t.pic : t.pic.split(',')[0])}</div>
                         </div>
                       </div>
                     </td>
@@ -5938,7 +5945,7 @@ function buildWaMessage() {
   if (ui.waMode === 'japri') {
     const t = getTeam(ui.waTargetTeam);
     const items = [
-      ...state.caput.filter(x => x.teamId === t.id && x.status !== 'terverifikasi').map(x => `• [Caput] ${x.kode} - ${x.nama} (${STATUS_META[x.status].label})${x.catatanReviewer ? `\n  Catatan: ${x.catatanReviewer}` : ''}`),
+      ...state.caput.filter(x => caputPic(x).id === t.id && x.status !== 'terverifikasi').map(x => `• [Caput] ${x.kode} - ${x.nama} (${STATUS_META[x.status].label})${x.catatanReviewer ? `\n  Catatan: ${x.catatanReviewer}` : ''}`),
       ...state.rhpk.filter(x => x.teamId === t.id && x.status !== 'terverifikasi').map(x => `• [RHPK] ${x.judul} (${STATUS_META[x.status].label})${x.catatanReviewer ? `\n  Catatan: ${x.catatanReviewer}` : ''}`),
       ...state.rapk.filter(x => x.teamId === t.id && x.status !== 'terverifikasi').map(x => `• [RAPK] ${x.kode} - ${x.nama} (${STATUS_META[x.status].label})${x.catatanReviewer ? `\n  Catatan: ${x.catatanReviewer}` : ''}`)
     ];
@@ -6192,7 +6199,7 @@ function openItemModal(type, id, localEdit=false) {
     <button class="btn" onclick="${fn}('${id}',null)">Simpan</button>
   `;
   if (type === 'caput') {
-    openModal(`Detail Capaian Output · ${item.kode}`, item.nama, `
+    openModal(`Detail Capaian Output · ${item.kode}`, caputPic(item).id==='jaka' ? item.nama+' · PIC: Jaka, S.P' : item.nama, `
       <div class="grid-2">
         <div><label class="field-label">Tim Kerja</label><select id="f-team" class="select" style="width:100%">${tOpts}</select></div>
         <div><label class="field-label">Status</label><select id="f-status" class="select" style="width:100%">${sOpts}</select></div>
@@ -6462,7 +6469,7 @@ function downloadStandaloneApp() {
 function exportAllCSV() {
   const q = v => `"${String(v ?? '').replace(/"/g,'""')}"`;
   const rows = [['Periode','Instrumen','Kode','Uraian','Tim Kerja','PIC','Target','Realisasi','Capaian/PCRO (%)','Status','Update','Catatan']];
-  state.caput.forEach(x => { const t = getTeam(x.teamId); rows.push([state.currentPeriod,'Capaian Output',x.kode,x.nama,t.name,t.pic,`${x.targetVol} ${x.satuan}`,`${x.realisasiVol} ${x.satuan}`,x.pcro,STATUS_META[x.status].label,x.updatedAt,x.catatanReviewer]); });
+  state.caput.forEach(x => { const t = caputPic(x); rows.push([state.currentPeriod,'Capaian Output',x.kode,x.nama,t.name,t.pic,`${x.targetVol} ${x.satuan}`,`${x.realisasiVol} ${x.satuan}`,x.pcro,STATUS_META[x.status].label,x.updatedAt,x.catatanReviewer]); });
   state.rhpk.forEach(x => { const t = getTeam(x.teamId); rows.push([state.currentPeriod,'Kertas Kerja RHPK',x.id,x.judul,t.name,t.pic,`${x.indikatorCount} indikator`,`${rhpkPct(x)}%`,rhpkPct(x),STATUS_META[x.status].label,x.updatedAt,x.catatanReviewer]); });
   state.rapk.forEach(x => { const t = getTeam(x.teamId); const c = x.targetPeriode > 0 && x.realisasi > 0 ? ((x.realisasi/x.targetPeriode)*100).toFixed(1) : '0'; rows.push([state.currentPeriod,'Capaian RAPK',x.kode,x.nama,t.name,t.pic,`${x.targetPeriode} ${x.satuan}`,`${x.realisasi} ${x.satuan}`,c,STATUS_META[x.status].label,x.updatedAt,x.catatanReviewer]); });
   download(`Rekap_LUNGGI_Sambas_${state.currentPeriod.replace(/\s+/g,'_')}.csv`, '\uFEFF' + rows.map(r => r.map(q).join(',')).join('\n'), 'text/csv;charset=utf-8;');
@@ -7605,7 +7612,7 @@ if (!focus) return {heading:'Isian pelaporan sudah lengkap',sub:'Kelengkapan dip
     const rows=reportRows(calcStats()),row=rows.find(r=>r.key===key);
     const items=state[key].filter(v=>v.status!=='terverifikasi');
     const content=items.map((it,i)=>{
-      const t=getTeam(it.teamId);
+      const t=key==='caput'?caputPic(it):getTeam(it.teamId);
       const filled=(key==='rhpk'&&Number(it.liveTotal)>0&&typeof it.liveFilled==='number')?it.liveFilled+' dari '+it.liveTotal+' indikator terisi':(it.judul||it.nama);
       return '<button type="button" class="lg-person" data-lg-item="'+i+'">'+renderAvatar(t.pic,38,t.id,false)+
         '<span class="lg-person-txt"><strong>'+htm(key==='rhpk'?t.pic:it.kode+' · '+it.nama)+'</strong><small>'+htm(key==='rhpk'?filled:t.pic)+'</small></span>'+badge(it.status)+'</button>';
