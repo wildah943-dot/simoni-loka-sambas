@@ -2222,6 +2222,33 @@ function portalActionUrl(link) {
   return url.href;
 }
 
+// Google Sites dapat membatasi Clipboard API di dalam iframe.
+function copyRapkUrl(text, label) {
+  const source = document.createElement('textarea');
+  source.value = text;
+  source.readOnly = true;
+  source.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px;';
+  const before = document.activeElement;
+  let copied = false;
+  try {
+    document.body.appendChild(source);
+    source.focus({preventScroll:true});
+    source.select();
+    source.setSelectionRange(0, text.length);
+    copied = document.execCommand('copy');
+  } catch (_) {
+    // Coba Clipboard API jika penyalinan langsung tidak tersedia.
+  } finally {
+    source.remove();
+    before?.focus({preventScroll:true});
+  }
+  const done = () => showToast(label + ' berhasil disalin!');
+  const manual = () => window.prompt('Salin tautan RAPK berikut', text);
+  if (copied) return done();
+  if (navigator.clipboard?.writeText) return navigator.clipboard.writeText(text).then(done, manual);
+  manual();
+}
+
 function renderPortalLinksSection() {
   const s = calcStats();
   const lkjList = state.lkjInterim || [];
@@ -2264,7 +2291,7 @@ function renderPortalLinksSection() {
               </div>
               <div class="no-print" style="display:flex; align-items:center; gap:6px; margin-top:2px;">
                 <a class="btn btn-sm" style="flex:1; background:${lk.grad}; color:#fff; border-color:transparent;" href="${esc(portalActionUrl(lk))}" target="_blank" rel="noopener">Buka ↗</a>
-                <button class="btn btn-sm" title="Salin Tautan" onclick="copyText('${esc(portalActionUrl(lk))}','Link ${esc(lk.title)}')">Salin</button>
+                <button class="btn btn-sm" title="Salin Tautan" onclick="${lk.id === 'link-rapk' ? 'copyRapkUrl' : 'copyText'}('${esc(portalActionUrl(lk))}','Link ${esc(lk.title)}')">Salin</button>
                 <button class="btn btn-sm" title="Ubah Tautan" onclick="openEditLinkModal('${lk.id}')">✎</button>
               </div>
             </div>`;
@@ -2290,7 +2317,7 @@ function renderCategoryLinkBanner(category) {
               <div style="font-size:11px; color:var(--text-muted);">${esc(lk.source)}</div>
             </div>
             <a class="btn btn-sm" style="background:${lk.grad}; color:#fff; border-color:transparent;" href="${esc(portalActionUrl(lk))}" target="_blank" rel="noopener">Buka ↗</a>
-            <button class="btn btn-sm" onclick="copyText('${esc(portalActionUrl(lk))}','Link ${esc(lk.title)}')">Salin</button>
+            <button class="btn btn-sm" onclick="${lk.id === 'link-rapk' ? 'copyRapkUrl' : 'copyText'}('${esc(portalActionUrl(lk))}','Link ${esc(lk.title)}')">Salin</button>
           </div>
         `).join('')}
       </div>
