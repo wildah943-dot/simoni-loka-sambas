@@ -1745,6 +1745,17 @@ tbody tr:hover { background: color-mix(in srgb, var(--surface-subtle) 50%, trans
 // Interactive 3D Geodesic Globe + Mouse Tilt Glare + Isometric Columns + Full CRUD
 // =============================================================================
 
+// Jadwal resmi LUNGGI. Perubahan jadwal dipublikasikan bersama aplikasi.
+const yearProfiles=new Map();
+const MONTHLY_CUTOFF = Object.freeze({caput:5, rhpk:8, rapk:8});
+const REPORT_2026 = Object.freeze({lkj_interim:'2027-01-08',eval_internal:'2027-01-11'});
+function officialDates(year, reports={}) {
+  return {...MONTHLY_CUTOFF, reports:{[year]:Number(year)===2026?REPORT_2026:reports}};
+}
+function enforceDates() {
+  const y=getActiveYear();
+  state.deadlines=officialDates(y,yearProfiles.get(y)?.deadlines?.reports);
+}
 const STORAGE_KEY = 'simoni_loka_sambas_prod_st2026_v1';
 const THEME_KEY = 'simoni_loka_sambas_theme_v8';
 
@@ -2052,7 +2063,7 @@ function createDefaultData() {
     lkjQuarter: 'Triwulan IV 2026',
     evalInternal: createDefaultEvalInternal(),
     evalCycle: 'Evaluasi Semester II 2026',
-    deadlines: { rhpk: 4, caput: 6, rapk: 8 },
+    deadlines: officialDates(2026),
     teams: [
       { id: 'nanda',         name: 'Ketua: Nanda Siska Yasinta',    pic: 'Nanda Siska Yasinta, S.T',      jabatan: 'PFM Ahli Pertama',              nip: '', fungsi: 'Pemeriksaan',                     phone: '' },
       { id: 'nazmul',        name: 'Ketua: Nazmul Asri',            pic: 'Nazmul Asri, S.Si.',            jabatan: 'PFM Ahli Pertama',              nip: '', fungsi: 'Pengujian & Tata Usaha',          phone: '' },
@@ -2196,6 +2207,7 @@ function ensureStateShape(obj) {
   if (!Array.isArray(obj.evalInternal) || !obj.evalInternal.length) obj.evalInternal = createDefaultEvalInternal();
   else obj.evalInternal.forEach(x => { if (!x.link) x.link = OFFICIAL_URLS.eval; });
   if (typeof obj.evalCycle !== 'string' || !obj.evalCycle) obj.evalCycle = `Evaluasi Semester II ${obj.activeYear}`;
+  obj.deadlines=officialDates(obj.activeYear,yearProfiles.get(obj.activeYear)?.deadlines?.reports);
   return obj;
 }
 
@@ -2387,6 +2399,7 @@ function snapshotCurrentPeriod() {
 }
 
 function saveState(opts = {}) {
+  enforceDates();
   if(!opts.fromRemote&&auditView?.ref===state&&auditView.period===state.currentPeriod){
     const v=readAudit();
     for(const k of auditGroups){
@@ -2468,7 +2481,7 @@ function getCutOffStatus(day, isAllValid, remCount = 0, unit = 'item') {
   const yr = getActiveYear();
   const mIdx = getPeriodMonthIdx();
   // Batas pelaporan capaian bulan mIdx adalah awal bulan berikutnya (mIdx + 1)
-  const dueDate = new Date(yr, mIdx + 1, Number(day) || 5, 23, 59, 59);
+  const dueDate = new Date(Date.UTC(yr, mIdx + 1, Number(day) || 5, 16, 59, 59, 999));
   const diffMs = dueDate.getTime() - now.getTime();
   if (diffMs >= 0) {
     const days = Math.floor(diffMs / 86400000);
@@ -2480,13 +2493,14 @@ function getCutOffStatus(day, isAllValid, remCount = 0, unit = 'item') {
 }
 
 function formatWibClock(d) {
+  d = new Date(d.getTime()+7*3600000);
   const days = ['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
   const mons = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
   const p = n => String(n).padStart(2, '0');
   return {
-    short: `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())} WIB`,
-    full: `${days[d.getDay()]}, ${p(d.getDate())} ${mons[d.getMonth()]} ${d.getFullYear()} · ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())} WIB`,
-    dateOnly: `${p(d.getDate())} ${mons[d.getMonth()]} ${d.getFullYear()}`
+    short: `${p(d.getUTCHours())}:${p(d.getUTCMinutes())}:${p(d.getUTCSeconds())} WIB`,
+    full: `${days[d.getUTCDay()]}, ${p(d.getUTCDate())} ${mons[d.getUTCMonth()]} ${d.getUTCFullYear()} · ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}:${p(d.getUTCSeconds())} WIB`,
+    dateOnly: `${p(d.getUTCDate())} ${mons[d.getUTCMonth()]} ${d.getUTCFullYear()}`
   };
 }
 
@@ -4933,7 +4947,7 @@ function renderYearUploadHub() {
 // Tahun anggaran. Hanya pemetaan yang disetujui di repositori berlaku lintas perangkat.
 // tahun/YYYY.json: {year,revision,links,teams,rapk,caput,forms,inputs,monthGids,deadlines}.
 // Struktur kolom mengikuti lembar resmi. Data realisasi selalu dibaca dari Sheets.
-const yearProfiles=new Map();
+
 const yearPending=new Map();
 function wibYear(now=new Date()){
  return Math.max(2026,Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jakarta',year:'numeric'}).format(now)));
@@ -4949,7 +4963,7 @@ function yearGid(y,i){return y===2026?(i===11?'2042077908':RAPK_MONTH_GIDS[i]):y
 function cleanYear(y){
  return {multiyear:1,activeYear:y,currentPeriod:getDefaultReportingPeriod(y),periodSnapshots:{},teams:[],caput:[],rapk:[],rhpk:[],lkjInterim:[],evalInternal:[],logs:[],
   portalLinks:createDefaultLinks().map(l=>({...l,url:''})),docMeta:{},stMeta:null,lkjQuarter:'Triwulan I '+y,evalCycle:'Evaluasi Semester I '+y,
-  deadlines:{rhpk:4,caput:6,rapk:8},profileRevision:0,lastSyncedAt:''};
+  deadlines:officialDates(y),profileRevision:0,lastSyncedAt:''};
 }
 function yearProfile(y,c){
  const valid=(v)=>verifySheet(v,'Konfigurasi tahun '+y+' tidak sesuai');
@@ -4997,7 +5011,7 @@ function installYear(c){
  base.rhpk=base.teams.map(t=>({id:'RHPK-'+t.id,teamId:t.id,judul:t.name,indikatorCount:base.rapk.filter(x=>x.teamId===t.id).length,checks:{},status:'belum',updatedAt:'-',sheetUrl:c.links.rhpk}));
  const reports=c.deadlines.reports||{};
 
- base.deadlines={...c.deadlines,reports:{[y]:reports}};
+ base.deadlines=officialDates(y,reports);
  Object.assign(state,base,{profileRevision:c.revision,currentPeriod:state.currentPeriod,docMeta:state.docMeta,stMeta:state.stMeta,logs:state.logs});
  auditView=null;
 }
@@ -6030,19 +6044,19 @@ const shownEmp = allEmp.filter(e => ui.photoFilter === 'all' ? true : ui.photoFi
   return `
     <div class="animate-3d" style="display:flex; flex-direction:column; gap:18px;">
         <div class="card card-pad" style="display:flex; flex-direction:column; gap:14px;">
-          <div><h2 class="card-title">Batas Waktu Pelaporan Awal Bulan</h2><p class="card-sub">Periode ${esc(state.currentPeriod)} · Tanggal 1–28 berlaku setiap bulan untuk RHPK, Caput, dan RAPK.</p></div>
+          <div><h2 class="card-title">Batas Waktu Pelaporan Awal Bulan</h2><p class="card-sub">Periode ${esc(state.currentPeriod)} · Jadwal terkunci untuk semua perangkat. Batas pengisian berlaku pada bulan berikutnya (WIB).</p></div>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:12px">
             ${[['rhpk','RHPK'],['caput','Caput'],['rapk','RAPK']].map(([key,name])=>
-              `<div><label for="dl-${key}" class="field-label">${name}</label><input id="dl-${key}" class="input tabular" style="width:100%;min-width:0" type="date" required min="${ym}-01" max="${ym}-28" value="${ym}-${String(state.deadlines[key]).padStart(2,'0')}"></div>`).join('')}
+              `<div><label for="dl-${key}" class="field-label">${name}</label><input readonly disabled id="dl-${key}" class="input tabular" style="width:100%;min-width:0" type="date" required min="${ym}-01" max="${ym}-28" value="${ym}-${String(state.deadlines[key]).padStart(2,'0')}"></div>`).join('')}
 
 
 
           </div>
-          <div class="card-sub">Tanggal khusus laporan tahun ${getActiveYear()} · Disimpan di browser ini</div>
+          <div class="card-sub">Tanggal khusus laporan tahun ${getActiveYear()} · Jadwal resmi terkunci</div>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px">
-           ${reportDates().map(([key,name,date])=>`<div><label for="dl-${key}" class="field-label">${name}</label><input id="dl-${key}" class="input tabular" style="width:100%;min-width:0" type="date" min="${getActiveYear()}-01-01" max="${getActiveYear()+1}-12-31" value="${esc(date)}"></div>`).join('')}
+           ${reportDates().map(([key,name,date])=>`<div><label for="dl-${key}" class="field-label">${name}</label><input readonly disabled id="dl-${key}" class="input tabular" style="width:100%;min-width:0" type="date" min="${getActiveYear()}-01-01" max="${getActiveYear()+1}-12-31" value="${esc(date)}"></div>`).join('')}
           </div>
-          <div><button class="btn btn-primary" onclick="saveDeadlines()">Simpan Jadwal</button></div>
+          
         </div>
       <div class="card card-pad" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
         <div><h2 class="card-title">Google Sites</h2><p class="card-sub">Khusus pengguna dengan akses editor.</p></div>
@@ -6355,22 +6369,6 @@ function saveTeam(id) {
   if (id) { const t=state.teams.find(x=>x.id===id); if(t) Object.assign(t,{name,pic,fungsi}); }
   else state.teams.push({id:'tim-'+Date.now(),name,pic,jabatan:'',nip:'',fungsi,phone:''});
   saveState(); closeModal(); showToast('Data Ketua Tim disimpan.'); render();
-}
-function saveDeadlines() {
-  if(yearLocked())return showToast('Arsip tahun terkunci di browser ini.','warning');
-  const monthly={},dates={};
-  for(const key of ['rhpk','caput','rapk']){
-    const input=document.getElementById('dl-'+key);
-    if(!input.reportValidity())return;
-    monthly[key]=Number(input.value.slice(-2));
-  }
-  for(const [key] of reportDates()){
-    const input=document.getElementById('dl-'+key);
-    if(!input.reportValidity())return;
-    dates[key]=input.value;
-  }
-  state.deadlines={...state.deadlines,...monthly,reports:{...state.deadlines.reports,[getActiveYear()]:dates}};
-  saveState(); showToast('Jadwal cut-off diperbarui.'); render();
 }
 function saveWebhook() {
   state.syncWebhookUrl = document.getElementById('webhook-url').value.trim();
@@ -6867,6 +6865,7 @@ function renderMain() {
 }
 
 function render() {
+  enforceDates();
   if(!auditView||auditView.ref!==state||auditView.period!==state.currentPeriod){
     const l=ledger();
     if(l.frozen&&l.map===inputId())restoreGood();
@@ -8158,7 +8157,7 @@ function paint(){
  const info=make('aside','v4-info v4-ui');
  const head=make('h2','','Cut-off pengisian dokumen');
  head.prepend(icon(4));info.append(head);
- const edit=make('button','edit-dates','Ubah jadwal');
+ const edit=make('button','edit-dates','Lihat jadwal');
  edit.onclick=()=>setTab('settings');
  head.append(edit);
  const work=make('div','v4-work v4-ui'),bot=make('button','v4-assistant');
@@ -8214,7 +8213,7 @@ function paint(){
  }
  // Januari tetap menampilkan batas pengisian Desember tahun sebelumnya.
  if(getPeriodMonthIdx()===0 && getActiveYear()>2026){
-  const last=getActiveYear()-1,prev=state.yearArchives[last]?.deadlines||yearProfiles.get(last)?.deadlines||(last===2026?{rhpk:4,caput:6,rapk:8}:null);
+  const last=getActiveYear()-1,prev=last===2026||yearProfiles.has(last)||state.yearArchives[last]?.deadlines?officialDates(last,yearProfiles.get(last)?.deadlines?.reports):null;
   if(prev){
    if(yearMissing())deadlines.length=0;
    const dates=prev.reports?.[last]||prev.reports||{};
