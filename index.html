@@ -3547,6 +3547,74 @@ function updateLiveSyncBadgeUi() {
   }
 }
 
+// Pemberitahuan hanya memicu pembacaan ulang. Google Sheets tetap sumber data.
+function initLunggiSignals(endpoint) {
+  if (!endpoint || typeof EventSource !== 'function') return;
+  let stream, reconnect, wake, retry = 1500, last, pending = false, next = 0;
+  const visible = () => !document.hidden && navigator.onLine !== false;
+  function schedule(ms) {
+    if (!pending || wake || !visible()) return;
+    wake = setTimeout(flush, ms);
+  }
+  async function flush() {
+    wake = null;
+    if (!pending || !visible()) return;
+    if (ledger().frozen) { pending = false; return; }
+    if (initLunggiSignals.isEditing?.() || liveSheetsRuntime.inFlight || syncRuntime.syncing || _docUploadBusy ||
+        document.querySelector('#modal-root.open,dialog[open]') ||
+        document.activeElement?.matches('input,textarea,select,[contenteditable=true]') ||
+        (state.pendingSync && hasCloudChannel())) return schedule(1200);
+    if (Date.now() < next) return schedule(next - Date.now());
+    pending = false;
+    next = Date.now() + 8000;
+    try {
+      await syncAllLiveFromGoogleSheets({silent:true,reason:'sheet-edit'});
+    } catch (_) { /* Pemeriksaan berkala tetap berjalan. */ }
+    schedule(900);
+  }
+  function disconnect() {
+    clearTimeout(reconnect); reconnect = null;
+    if (stream) stream.close();
+    stream = null;
+  }
+  function connect() {
+    if (stream || reconnect || !visible()) return;
+    let channel;
+    function lost() {
+      if (channel && channel !== stream) return;
+      disconnect();
+      if (!visible()) return;
+      reconnect = setTimeout(() => { reconnect = null; connect(); }, retry + Math.random()*900);
+      retry = Math.min(90000, retry*2);
+    }
+    try { channel = stream = new EventSource(endpoint); }
+    catch (_) { lost(); return; }
+    for (const type of ['error','cancel','auth_revoked']) channel.addEventListener(type,lost);
+    channel.addEventListener('put',event=>{
+      if (channel !== stream) return;
+      let packet;
+      try { packet = JSON.parse(event.data); } catch (_) { return; }
+      if (packet?.path === "/" && packet.data === null) { last = 0; return; }
+      if (packet?.path !== '/' || !Number.isSafeInteger(packet.data) || packet.data <= 0) return;
+      retry = 1500;
+      const prior = last;
+      last = packet.data;
+      if (last === prior) return;
+      // Pembacaan awal ditangani saat boot, kecuali jika sinyal baru saja dikirim.
+      if (prior === undefined && Math.abs(Date.now()-last)>30000) return;
+      pending = true;
+      schedule(1300);
+    });
+    schedule(900);
+  }
+  document.addEventListener('visibilitychange',()=>visible()?connect():disconnect());
+  window.addEventListener('pagehide',disconnect);
+  window.addEventListener('pageshow',connect);
+  window.addEventListener('online',connect);
+  window.addEventListener('offline',disconnect);
+  connect();
+}
+
 function initLiveSheetsAutoSync() {
   // 1. Sinkron otomatis saat halaman dibuka
   setTimeout(() => syncAllLiveFromGoogleSheets({ silent: true, reason: 'boot' }), 220);
@@ -6957,6 +7025,7 @@ function bootSimoni() {
     render();
     initRealtimeListeners();
     initLiveSheetsAutoSync();
+    initLunggiSignals('https://lunggi-sambas-default-rtdb.asia-southeast1.firebasedatabase.app/lunggi/revision.json');
   } catch (err) {
     const el = document.getElementById('main-content');
     if (el) {
@@ -8356,6 +8425,7 @@ paint()
     return false;
   }
 
+  initLunggiSignals.isEditing = editing;
   function resume() {
     try {
       const view = JSON.parse(sessionStorage.getItem(key) || 'null');
