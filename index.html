@@ -5970,14 +5970,115 @@ function renderCaput() {
   `;
 }
 
-// Tautan per RO untuk 2026. Nominal dan persentase anggaran hanya di Google Sheets.
+// Anggaran 2026: baca hasil sel Google Sheets saja, terpisah dari state dan arsip aplikasi.
+const eaLive = (() => {
+  const rupiah = new Intl.NumberFormat('id-ID', {maximumFractionDigits:2});
+  const percent = new Intl.NumberFormat('id-ID', {minimumFractionDigits:2, maximumFractionDigits:2});
+  let active = null;
+  function numeric(value) {
+    if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+    const text = String(value ?? '').trim().replace(/^Rp\s*/i,'').replace(/%$/,'').trim();
+    if (!/^-?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$/.test(text)) return null;
+    const n = Number(text.replace(/,/g,''));
+    return Number.isFinite(n) ? n : null;
+  }
+  function extract(rows, codes) {
+    const entries = new Map();
+    for (const row of rows) {
+      const offset = row.findIndex(v => codes.includes(String(v ?? '').trim()));
+      if (offset < 0) continue;
+      const key = String(row[offset]).trim();
+      if (entries.has(key)) throw new Error('RO ganda');
+      // Kode berada di B atau C. Target, realisasi dan hasil rumus capaian berjarak 5, 6, 7 kolom.
+      const values = [5,6,7].map(i => numeric(row[offset+i]));
+      entries.set(key,values);
+    }
+    if (entries.size !== codes.length || ![...entries.values()].some(v => v[0] !== null)) throw new Error('Periksa kode RO');
+    return entries;
+  }
+  async function read(info) {
+    const { id, gid, month, codes } = info;
+    try {
+      const range = month < 3 ? 'B5:I21' : 'C5:J21';
+      const opts = new URLSearchParams({gid,range,headers:'0',tqx:'out:json',_ts:String(Date.now())});
+      const response = await fetch('https://docs.google.com/spreadsheets/d/'+id+'/gviz/tq?'+opts,
+        {cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(13000)});
+      if (!response.ok) throw new Error('Sheets');
+      const raw = await response.text();
+      const data = JSON.parse(raw.slice(raw.indexOf('{'),raw.lastIndexOf('}')+1));
+      if (data.status === 'error' || !data.table?.rows) throw new Error('Format Sheets');
+      return extract(data.table.rows.map(r => r.c.map(c => c?.v ?? null)),codes);
+    } catch (_) {
+      // Bila permintaan JSON tidak tersedia, gunakan pembaca bawaan LUNGGI.
+      return extract(await fetchGvizRows(id,{gid}),codes);
+    }
+  }
+  function draw(info) {
+    if (info !== active || state.activeTab !== 'anggaran' || state.currentPeriod !== info.period) return;
+    const panel = document.querySelector('#main-content .ea-page');
+    if (!panel || panel.dataset.eaGid !== info.gid) return;
+    let empty = 0;
+    for (const row of panel.querySelectorAll('tbody tr')) {
+      const values = info.data?.get(row.querySelector('.ea-ro').textContent.trim());
+      row.querySelectorAll('.ea-open').forEach((a,k) => {
+        const n = values?.[k];
+        const valid = Number.isFinite(n);
+        if (!valid) empty++;
+        const value = valid ? (k === 2 ? percent.format(n)+'%' : 'Rp'+rupiah.format(n)) : '—';
+        if (a.textContent !== value) a.textContent = value;
+        a.setAttribute('aria-label',a.title+' · '+(valid ? value : 'Belum tersedia')+' · Buka sel di Google Sheets');
+        a.classList.toggle('ea-blank',!valid);
+      });
+    }
+    const status = panel.querySelector('.ea-status');
+    const at = info.at ? new Date(info.at).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Jakarta'})+' WIB' : '';
+    let text = 'Memuat data anggaran…';
+    if (info.error) text = info.data ? 'Gagal memperbarui. Data terakhir pukul '+at+'.' : 'Data anggaran belum dapat dimuat. Buka Google Sheets atau coba lagi.';
+    else if (info.data) text = 'Diperbarui '+at+' · Klik angka untuk membuka sel di Google Sheets.' + (empty ? ' Tanda — berarti nilai tidak tersedia.' : '');
+    status.textContent = text;
+    panel.querySelector('.ea-retry').hidden = !info.error;
+    panel.querySelector('table').setAttribute('aria-busy',String(info.busy));
+  }
+  async function update(force=false) {
+    const info = active;
+    if (!info || state.activeTab !== 'anggaran' || info.period !== state.currentPeriod || getActiveYear() !== 2026 || info.busy) return;
+    if (!force && Date.now() - info.request < 10000) return;
+    info.request = Date.now(); info.busy = true; info.error = false;
+    draw(info);
+    try {
+      info.data = await read(info);
+      info.at = Date.now();
+    } catch (_) { info.error = true; }
+    finally { info.busy = false; draw(info); }
+  }
+  function mount(panel) {
+    if (!panel) return;
+    const gid = panel.dataset.eaGid;
+    if (!active || active.period !== state.currentPeriod || active.gid !== gid) {
+      const id = new URL(panel.querySelector('.ea-sheet').href).pathname.split('/d/')[1].split('/')[0];
+      const codes = [...panel.querySelectorAll('.ea-ro')].map(a=>a.textContent.trim());
+      active = {id,gid,codes,month:getPeriodMonthIdx(),period:state.currentPeriod,request:0};
+    }
+    panel.querySelector('.ea-retry').onclick = () => update(true);
+    draw(active);
+    if (!active.data || Date.now()-active.at > 30000) update();
+  }
+  const refresh = () => { if (!document.hidden) update(); };
+  document.addEventListener('lunggi-sync',refresh);
+  document.addEventListener('visibilitychange',refresh);
+  window.addEventListener('focus',refresh);
+  window.addEventListener('online',()=>update(true));
+  setInterval(refresh,300000);
+  return {mount};
+})();
+
 function renderAnggaran() {
   const gids = ["0","1037342136","2023430748","817764477","588616281","1883300997","231313506","528183630","373236387","1152984427","945635046","1351081927"];
   const month = getPeriodsForYear(2026).indexOf(state.currentPeriod);
   if (getActiveYear() !== 2026 || month < 0) return '<div class="card card-pad">Tautan anggaran untuk periode ini belum tersedia.</div>';
   const gid = gids[month];
   const url = 'https://docs.google.com/spreadsheets/d/1s5q13FiD_wvhbIX0Vf-4wrtXZTaS8IB5_N2Xads4oGU/edit?gid=' + gid + '#gid=' + gid;
-  // Januari–Maret: G/H/I. Mulai April: H/I/J. Hanya tautan sel, tanpa nilai dari Sheets.
+  // Tautan sel tetap dapat dibuka dari setiap angka.
   const cols = month < 3 ? ['G','H','I'] : ['H','I','J'];
   const fields = ['Target Anggaran','Realisasi Anggaran','Capaian'];
   const rows = createOfficialCaputList().map((ro,i) => {
@@ -5988,7 +6089,7 @@ function renderAnggaran() {
     const metrics = fields.map((label,k) => {
       const cell = cols[k] + n;
       const caption = label + ' · ' + x.kode + ' · ' + state.currentPeriod + ' (' + cell + ')';
-      return `<td class="text-right ea-value"><a class="ea-open" href="${esc(url)}&amp;range=${cell}" target="_blank" rel="noopener noreferrer" title="${esc(caption)}" aria-label="Lihat ${esc(caption)} di Google Sheets">Lihat ↗</a></td>`;
+      return `<td class="text-right ea-value tabular"><a class="ea-open" href="${esc(url)}&amp;range=${cell}" target="_blank" rel="noopener noreferrer" title="${esc(caption)}" aria-label="Buka ${esc(caption)} di Google Sheets">—</a></td>`;
     }).join('');
     return `<tr style="cursor:pointer" onclick="if(!event.target.closest('a,button'))this.querySelector('a').click()">
                     <td style="max-width:420px;">
@@ -6009,7 +6110,7 @@ function renderAnggaran() {
                   </tr>`;
   });
   return `
-    <div class="animate-3d ea-page" style="display:flex; flex-direction:column; gap:16px; padding-bottom:84px;">
+    <div class="animate-3d ea-page" data-ea-gid="${gid}" style="display:flex; flex-direction:column; gap:16px; padding-bottom:84px;">
     <div class="card card-pad no-print" style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px;">
       <div style="display:flex; flex-wrap:wrap; align-items:center; gap:14px;">
           <div style="display:flex; align-items:center; gap:10px;">
@@ -6030,7 +6131,7 @@ function renderAnggaran() {
         <div class="card-header" style="border-left:4px solid var(--accent-blue);">
           <div>
             <h2 class="card-title">Daftar Rincian Output (RO)</h2>
-            <p class="card-sub">Pilih Lihat untuk membuka nilai di Google Sheets, atau pilih kode RO untuk melihat seluruh baris.</p>
+            <p class="card-sub"><span class="ea-status" role="status">Memuat data anggaran…</span> <button type="button" class="btn btn-sm ea-retry" hidden>Coba lagi</button></p>
             ${month === 9 ? '<p class="card-sub">Judul di tab Oktober masih mencantumkan September. Periksa periode sebelum mengisi.</p>' : ''}
           </div>
           <span class="badge tabular" style="background:var(--accent-blue-bg);color:var(--accent-blue)">${rows.length} RO</span>
@@ -6885,7 +6986,10 @@ function renderMain() {
   if (state.activeTab === 'caput')    el.innerHTML = renderCaput();
   if (state.activeTab === 'rhpk')     el.innerHTML = renderRhpk();
   if (state.activeTab === 'rapk')          el.innerHTML = renderRapk();
-  if (state.activeTab === 'anggaran')      el.innerHTML = renderAnggaran();
+  if (state.activeTab === 'anggaran') {
+    el.innerHTML = renderAnggaran();
+    eaLive.mount(el.querySelector('.ea-page'));
+  }
   if (state.activeTab === 'lkj_interim')   el.innerHTML = renderLkjInterim();
   if (state.activeTab === 'eval_internal') el.innerHTML = renderEvalInternal();
   if (state.activeTab === 'documents')     el.innerHTML = '<div class="animate-3d">' + renderYearUploadHub() + '</div>';
@@ -7037,23 +7141,31 @@ html .sidebar{width:var(--lg-side);border:none;overflow-y:auto;overscroll-behavi
 .nav-btn[data-lg-route="documents"] .lg-navtxt>svg{flex:none}
 .nav-btn[data-lg-route="anggaran"] .lg-navtxt>span{white-space:normal;text-wrap:balance;text-align:left}
 .nav-btn[data-lg-route="anggaran"] .lg-navtxt>svg{flex:none}
-.ea-page .ea-open{display:inline-flex;align-items:center;min-height:36px;white-space:nowrap;text-decoration:none;font-weight:800;color:var(--accent-green)}
+.ea-page .ea-open{display:inline-flex;align-items:center;justify-content:flex-end;min-height:36px;white-space:nowrap;text-decoration:none;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums}
+.ea-page .ea-value:last-child .ea-open{color:var(--accent-green);font-weight:800}
+.ea-page .ea-value .ea-open.ea-blank,.ea-page .ea-value:last-child .ea-open.ea-blank{color:var(--text-muted)}
+.ea-page .ea-retry[hidden]{display:none!important}
 .ea-page .ea-ro{text-decoration:none}
 .ea-page :is(.ea-open,.ea-ro):hover{text-decoration:underline;text-underline-offset:3px}
 .ea-page thead th:nth-child(n+3){white-space:normal;line-height:1.35;text-wrap:balance}
 @media(min-width:791px){
- #main-content .ea-page .table-wrap :is(th,td):nth-child(n+3){padding-inline:10px;width:13%}
+ #main-content .ea-page .table-wrap :is(th,td):nth-child(n+3){padding-inline:9px;width:16%}
+ #main-content .ea-page .table-wrap :is(th,td):nth-child(2){padding-inline:9px;width:23%}
+ #main-content .ea-page .ea-open{font-size:clamp(.8rem,1.04vw,.9rem)}
  #main-content .ea-page .table-wrap :is(th,td):last-child{padding-right:16px;width:10%}
- .ea-page thead th:nth-child(2){width:25%}
+ #main-content .ea-page .table-wrap :is(th,td):first-child{padding-right:8px}
 }
 @media(max-width:790px){
- #main-content .ea-page .table-wrap tbody tr{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:8px}
- #main-content .ea-page .table-wrap tbody .ea-value::before{min-height:2.8em;line-height:1.4;text-wrap:balance}
- #main-content .ea-page .ea-open{min-height:40px;align-items:center}
+ #main-content .ea-page .table-wrap tbody tr{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:10px}
+ #main-content .ea-page .table-wrap tbody td.ea-value:last-child{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--border);padding-top:8px}
+ #main-content .ea-page .table-wrap tbody .ea-value::before{line-height:1.4;margin:0 0 3px}
+ #main-content .ea-page .table-wrap tbody .ea-value:last-child::before{margin:0}
+ #main-content .ea-page .ea-open{min-height:28px;font-size:clamp(.75rem,3.7vw,.91rem)}
 }
 .ea-page .card-header,.ea-page .card-pad>div>div{flex-wrap:wrap;gap:12px}
 .ea-page .card-pad>div,.ea-page .card-pad>div>div{min-width:0}
-.ea-page .card-pad>div>div>div:nth-child(2){flex:1 1 220px}
+@media(max-width:790px){.ea-page .card-pad>div{flex-basis:100%}}
+@media(max-width:350px){#main-content .ea-page .table-wrap tbody td.ea-value{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:3px}}
 @media(max-width:790px){.ea-page .ea-open{min-height:28px}.ea-page .card-pad>div{flex-basis:100%}}
 .lg-group{font-size:.735rem!important;color:#a4bbd2!important;font-weight:700;letter-spacing:.12em!important;text-transform:uppercase}
 .lg-group{margin:21px 12px 7px}
