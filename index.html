@@ -6041,16 +6041,30 @@ function renderAnggaran() {
 
 async function salinAnggaran(button) {
   const url = button.parentElement.querySelector('.ea-sheet').href;
-  try { await navigator.clipboard.writeText(url); }
-  catch (_) {
-    const field = document.createElement('textarea');
-    field.value = url; field.readOnly = true; field.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
-    let ok = false;
-    try { document.body.append(field); field.focus({preventScroll:true}); field.select(); ok = document.execCommand('copy'); }
-    catch (_) {} finally { field.remove(); button.focus({preventScroll:true}); }
-    if (!ok) return window.prompt('Salin tautan anggaran berikut', url);
+  const banner = button.closest('.card-pad');
+  banner.querySelector('.ea-copy')?.remove();
+  if (window === window.top && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast('Tautan anggaran berhasil disalin!', 'success');
+      return;
+    } catch (_) { /* Salinan manual bila akses clipboard dibatasi. */ }
   }
-  showToast('Tautan anggaran berhasil disalin!', 'success');
+  // Dalam sematan Google Sites, hasil execCommand tidak menjamin isi papan klip.
+  if (!banner.isConnected) return;
+  const area = document.createElement('div');
+  area.className = 'ea-copy';
+  area.style.cssText = 'display:flex;align-items:center;flex-wrap:wrap;gap:8px;flex-basis:100%;min-width:0';
+  area.innerHTML = '<label for="ea-copy-field" style="flex-basis:100%;font-size:.85rem">Jika tautan belum tersalin, tekan Ctrl+C atau pilih Salin di HP.</label><input id="ea-copy-field" class="input" type="text" readonly style="flex:1 1 150px;min-width:0;width:100%"><button type="button" class="btn btn-sm">Tutup</button>';
+  const field = area.querySelector('input');
+  field.value = url;
+  field.onclick = () => field.select();
+  area.querySelector('button').onclick = () => { area.remove(); button.focus({preventScroll:true}); };
+  banner.append(area);
+  field.focus({preventScroll:true});
+  field.select();
+  field.setSelectionRange(0,url.length);
+  try { document.execCommand('copy'); } catch (_) {}
 }
 
 function assignedForms(team,items=state.rapk){
