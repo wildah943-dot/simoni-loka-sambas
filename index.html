@@ -5977,15 +5977,23 @@ function renderAnggaran() {
   if (getActiveYear() !== 2026 || month < 0) return '<div class="card card-pad">Tautan anggaran untuk periode ini belum tersedia.</div>';
   const gid = gids[month];
   const url = 'https://docs.google.com/spreadsheets/d/1s5q13FiD_wvhbIX0Vf-4wrtXZTaS8IB5_N2Xads4oGU/edit?gid=' + gid + '#gid=' + gid;
+  // Januari–Maret: G/H/I. Mulai April: H/I/J. Hanya tautan sel, tanpa nilai dari Sheets.
+  const cols = month < 3 ? ['G','H','I'] : ['H','I','J'];
+  const fields = ['Target Anggaran','Realisasi Anggaran','Capaian'];
   const rows = createOfficialCaputList().map((ro,i) => {
     const x = state.caput.find(item => item.kode === ro.kode) || ro;
     const t = caputPic(x);
     const n = i + 5;
     const range = month < 3 ? 'A' + n + ':I' + n : 'B' + n + ':J' + n;
+    const metrics = fields.map((label,k) => {
+      const cell = cols[k] + n;
+      const caption = label + ' · ' + x.kode + ' · ' + state.currentPeriod + ' (' + cell + ')';
+      return `<td class="text-right ea-value"><a class="ea-open" href="${esc(url)}&amp;range=${cell}" target="_blank" rel="noopener noreferrer" title="${esc(caption)}" aria-label="Lihat ${esc(caption)} di Google Sheets">Lihat ↗</a></td>`;
+    }).join('');
     return `<tr style="cursor:pointer" onclick="if(!event.target.closest('a,button'))this.querySelector('a').click()">
                     <td style="max-width:420px;">
                       <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-                        <span class="mono" style="font-weight:700; padding:2px 7px; border-radius:6px; background:var(--accent-blue-bg); color:var(--accent-blue);">${esc(x.kode)}</span>
+                        <a class="mono ea-ro" href="${esc(url)}&amp;range=${range}" target="_blank" rel="noopener noreferrer" aria-label="Buka baris ${esc(x.kode)} di Google Sheets" style="font-weight:700; padding:2px 7px; border-radius:6px; background:var(--accent-blue-bg); color:var(--accent-blue);">${esc(x.kode)}</a>
                       </div>
                       <div style="font-weight:700; margin-top:4px;">${esc(x.nama)}</div>
                     </td>
@@ -5997,8 +6005,7 @@ function renderAnggaran() {
                         </div>
                       </div>
                     </td>
-                    <td class="text-right" style="font-weight:700">${esc(x.satuan || '—')}</td>
-                    <td class="text-right"><a class="ea-open" href="${esc(url)}&amp;range=${range}" target="_blank" rel="noopener noreferrer" aria-label="Buka anggaran ${esc(x.kode)} di Google Sheets">Buka RO ↗</a></td>
+                    ${metrics}
                   </tr>`;
   });
   return `
@@ -6023,14 +6030,14 @@ function renderAnggaran() {
         <div class="card-header" style="border-left:4px solid var(--accent-blue);">
           <div>
             <h2 class="card-title">Daftar Rincian Output (RO)</h2>
-            <p class="card-sub">Pilih baris untuk melihat anggaran per RO di Google Sheets.</p>
+            <p class="card-sub">Pilih Lihat untuk membuka nilai di Google Sheets, atau pilih kode RO untuk melihat seluruh baris.</p>
             ${month === 9 ? '<p class="card-sub">Judul di tab Oktober masih mencantumkan September. Periksa periode sebelum mengisi.</p>' : ''}
           </div>
           <span class="badge tabular" style="background:var(--accent-blue-bg);color:var(--accent-blue)">${rows.length} RO</span>
         </div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Kode &amp; Rincian Output</th><th>Tim / PIC</th><th class="text-right">Satuan</th><th class="text-right">Anggaran</th></tr></thead>
+            <thead><tr><th>Kode &amp; Rincian Output</th><th>Tim / PIC</th>${fields.map(label => '<th class="text-right">' + label + '</th>').join('')}</tr></thead>
             <tbody>${rows.join('')}</tbody>
           </table>
         </div>
@@ -7031,7 +7038,19 @@ html .sidebar{width:var(--lg-side);border:none;overflow-y:auto;overscroll-behavi
 .nav-btn[data-lg-route="anggaran"] .lg-navtxt>span{white-space:normal;text-wrap:balance;text-align:left}
 .nav-btn[data-lg-route="anggaran"] .lg-navtxt>svg{flex:none}
 .ea-page .ea-open{display:inline-flex;align-items:center;min-height:36px;white-space:nowrap;text-decoration:none;font-weight:800;color:var(--accent-green)}
-.ea-page .ea-open:hover,.ea-page tr:hover .ea-open{text-decoration:underline;text-underline-offset:3px}
+.ea-page .ea-ro{text-decoration:none}
+.ea-page :is(.ea-open,.ea-ro):hover{text-decoration:underline;text-underline-offset:3px}
+.ea-page thead th:nth-child(n+3){white-space:normal;line-height:1.35;text-wrap:balance}
+@media(min-width:791px){
+ #main-content .ea-page .table-wrap :is(th,td):nth-child(n+3){padding-inline:10px;width:13%}
+ #main-content .ea-page .table-wrap :is(th,td):last-child{padding-right:16px;width:10%}
+ .ea-page thead th:nth-child(2){width:25%}
+}
+@media(max-width:790px){
+ #main-content .ea-page .table-wrap tbody tr{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:8px}
+ #main-content .ea-page .table-wrap tbody .ea-value::before{min-height:2.8em;line-height:1.4;text-wrap:balance}
+ #main-content .ea-page .ea-open{min-height:40px;align-items:center}
+}
 .ea-page .card-header,.ea-page .card-pad>div>div{flex-wrap:wrap;gap:12px}
 .ea-page .card-pad>div,.ea-page .card-pad>div>div{min-width:0}
 .ea-page .card-pad>div>div>div:nth-child(2){flex:1 1 220px}
