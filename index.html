@@ -8337,5 +8337,47 @@ paint()
   else start();
 })();
 </script>
+<!-- LUNGGI: tautan Capaian Efektivitas Anggaran (terpisah dari data dan rumus) -->
+<style>
+#desktop-nav .lunggi-anggaran-link{display:flex;align-items:center;gap:12px;width:100%;min-height:46px;padding:11px 13px;border:0;border-radius:10px;background:transparent;color:#dbe7f5;font:600 .875rem/1.35 var(--font-sans);text-decoration:none;text-align:left;flex:none;white-space:normal}
+#desktop-nav .lunggi-anggaran-link svg{color:#a2c2de;flex:none}
+#desktop-nav .lunggi-anggaran-link:hover,#desktop-nav .lunggi-anggaran-link:focus-visible{background:var(--sidebar-surface);color:#fff}
+#mobile-nav .lunggi-anggaran-link{text-decoration:none;flex:none;white-space:nowrap}
+</style>
+<script id="lunggi-anggaran-link">
+(() => {
+  'use strict';
+  const href = 'https://docs.google.com/spreadsheets/d/1s5q13FiD_wvhbIX0Vf-4wrtXZTaS8IB5_N2Xads4oGU/edit?gid=1351081927#gid=1351081927';
+  const label = 'Capaian Efektivitas Anggaran';
+  function mount(id, mobile) {
+    const nav = document.getElementById(id);
+    if (!nav) return;
+    function insert() {
+      const rapk = nav.querySelector("button[onclick=\"setTab('rapk')\"]");
+      if (!rapk) return;
+      let a = nav.querySelector('a.lunggi-anggaran-link');
+      if (!a) {
+        a = document.createElement('a');
+        a.className = 'lunggi-anggaran-link no-print' + (mobile ? ' btn btn-sm' : '');
+        a.href = href;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.title = label + ' (buka Google Sheets)';
+        if (!mobile) a.innerHTML = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 15v-3m5 3V9m5 6v-5"/></svg>';
+        const text = document.createElement('span');
+        if (mobile) text.className = 'lg-mobiletxt';
+        text.textContent = label;
+        a.append(text);
+      }
+      if (rapk.nextElementSibling !== a) rapk.after(a);
+    }
+    insert();
+    new MutationObserver(insert).observe(nav, {childList:true});
+  }
+  function start(){ mount('desktop-nav', false); mount('mobile-nav', true); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, {once:true});
+  else start();
+})();
+</script>
 </body>
 </html>
