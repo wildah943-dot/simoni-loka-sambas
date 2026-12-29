@@ -5931,13 +5931,13 @@ function renderCaput() {
         <div class="card-header" style="border-left:4px solid var(--accent-blue);">
           <div>
             <h2 class="card-title">Daftar Rincian Output (RO)</h2>
-            <p class="card-sub">Realisasi volume dan capaian kumulatif tiap Rincian Output · Klik baris untuk ubah data</p>
+            <p class="card-sub">Realisasi / target dan capaian kumulatif tiap Rincian Output · Klik baris untuk ubah data</p>
           </div>
           <span class="badge tabular" style="background:var(--accent-blue-bg); color:var(--accent-blue);">${list.length} / ${state.caput.length} RO</span>
         </div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Kode &amp; Rincian Output</th><th>Tim / PIC</th><th class="text-right">Volume</th><th class="text-right">Capaian</th></tr></thead>
+            <thead><tr><th>Kode &amp; Rincian Output</th><th>Tim / PIC</th><th class="text-right">Target</th><th class="text-right">Capaian</th></tr></thead>
             <tbody>
               ${list.map(x => {
                 const t = caputPic(x);
