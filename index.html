@@ -3055,19 +3055,7 @@ function auditMessage(){
  const failures=auditGroups.filter(k=>!v.groups[k]?.at||v.groups[k].error);
  return failures.length?'Belum mutakhir • '+failures.map(k=>auditLabel[k]).join(', '):'Pemeriksaan otomatis • '+state.currentPeriod
 }
-function auditPanel(){
- const v=readAudit(),l=ledger();
- return '<details id="audit-details" class="card card-pad"><summary style="cursor:pointer;font-weight:700">Validasi data · '+esc(state.currentPeriod)+'</summary><p class="card-sub">Pemeriksaan otomatis sumber. Terisi tidak membuktikan persetujuan petugas. Tanda — berarti belum ada salinan tervalidasi.</p>'+
- '<p class="card-sub">Periksa juga kecocokan periode dokumen Lapkin dan Evaluasi. Empat RO tanpa nama Sambas pada baris sumber (BKB, CAB, PDD, EBA) mengikuti pemetaan semula. Anggaran pada menu Output mengikuti rumus lama, belum dicocokkan dengan sumber keuangan.</p>'+
- (v.notes||[]).map(x=>'<p style="font-size:13px">'+esc(x)+'</p>').join('')+
- auditGroups.map(k=>{
-  const g=v.groups[k]||{};
-  return '<details style="margin:12px 0"><summary style="cursor:pointer">'+auditLabel[k]+' · '+esc(g.at||'—')+' · '+esc(g.error||(!g.at?'Belum diperiksa':'Pemetaan sesuai'))+'</summary>'+
-  (g.lines||[]).map(r=>'<p style="font-size:13px;padding:5px 0">'+esc(r)+'</p>').join('')+'</details>'
- }).join('')+'<p class="card-sub">Arsip dan riwayat hanya berlaku di peramban ini. Penguncian menghentikan sinkronisasi periode ini. Tidak mengunci Google Sheets.</p>'+
- '<button class="btn" onclick="syncAllLiveFromGoogleSheets()">Periksa ulang</button> '+(state.role==='perencana'?'<button class="btn" onclick="changePeriodLock()">'+(l.frozen?'Buka revisi lokal':'Kunci arsip lokal')+'</button>':'')+
- '<p class="card-sub">'+(l.history||[]).slice(-8).reverse().map(x=>esc(x)).join('<br>')+'</p></details>'
-}
+function auditPanel(...args){return settingsGate.call("auditPanel",args)}
 function yearLockKey(y){return STORAGE_KEY+':final-year:'+y}
 function yearLocked(y=getActiveYear()){
  try{return !!localStorage.getItem(yearLockKey(y))}catch{return false}
@@ -3078,33 +3066,7 @@ function yearLockReady(y){
   return record.map===inputId({...state,currentPeriod:p})&&auditGroups.every(k=>record.groups?.[k]?.at&&!record.groups[k].error&&record.groups[k].rows?.length);
  });
 }
-function changePeriodLock(){
- const l=ledger();
- if(state.role!=='perencana'||liveSheetsRuntime.inFlight)return showToast('Tunggu sinkronisasi selesai.','warning');
- if(!l.frozen&&(!auditReady()||liveSheetsRuntime.status!=='live'||l.map!==inputId()||auditGroups.some(k=>!l.groups?.[k]?.at||l.groups[k].error||JSON.stringify(l.groups[k].rows)!==JSON.stringify(state[k]))))return showToast('Periksa ulang semua sumber sebelum mengunci.','warning');
- if(yearLocked()){
-  const reason=prompt('Buka revisi seluruh arsip lokal tahun '+getActiveYear()+'? Tuliskan alasan revisi.');
-  if(!reason?.trim())return;
-  localStorage.removeItem(yearLockKey(getActiveYear()));
-  (l.history||=[]).push(auditNow()+' • Revisi tahun • '+reason);
-  writeLedger(l);auditView=null;render();syncAllLiveFromGoogleSheets({silent:true});return
- }
- if(getPeriodMonthIdx()===11&&yearLockReady(getActiveYear())&&confirm('Kunci 12 periode tahun '+getActiveYear()+' di browser ini? Catatan selisih tetap tersimpan. Pilih Batal untuk mengelola Desember saja.')){
-  try{localStorage.setItem(yearLockKey(getActiveYear()),auditNow())}catch{return showToast('Arsip belum dikunci. Periksa penyimpanan browser.','warning')}
-  auditView=null;restoreGood();render();syncAllLiveFromGoogleSheets({silent:true});return
- }
- const reason=l.frozen?prompt('Alasan revisi arsip lokal '+state.currentPeriod):'';
- if(l.frozen&&!reason?.trim())return;
- if(!l.frozen&&l.notes?.length&&!confirm('Periksa catatan validasi sebelum menyimpan arsip lokal. Lanjutkan?'))return;
- if(!l.frozen&&!confirm('Bekukan salinan lokal '+state.currentPeriod+' dan jeda sinkronisasi periode ini?'))return;
- l.history=l.history||[];
- l.frozen=!l.frozen;
- l.history.push(auditNow()+' • '+(l.frozen?'Final lokal':'Revisi lokal • '+reason));
- if(!l.frozen){l.archive=l.archive||[];l.archive.push({at:auditNow(),groups:l.groups})}
- if(!writeLedger(l))return showToast('Ruang penyimpanan lokal tidak mencukupi.','warning');
- auditView=null;render();if(!l.frozen)syncAllLiveFromGoogleSheets({silent:true})
-}
-
+function changePeriodLock(...args){return settingsGate.call("changePeriodLock",args)}
 async function syncLiveCaputForMonth(mIdx, yr, cacheMap, state, lines) {
   const link = (state.portalLinks || []).find(l => l.category === 'caput' && l.iconType === 'sheets');
   const info = extractGoogleSheetInfo(link ? link.url : OFFICIAL_URLS.caput);
@@ -4099,126 +4061,14 @@ function compressImageToDataUrl(file, cb) {
   reader.readAsDataURL(file);
 }
 // Hanya gambar unggahan dan kunci nama pegawai. Tidak menyertakan data pelaporan.
-function exportProfilePhotos(){
-  const photos={};
-  let skipped=0;
-  for(const {key,name} of getAllEmployees()){
-    if(!hasCustomPhoto(name))continue;
-    const src=getPersonPhotoUrl(name);
-    if(/^data:image\/(jpeg|png|webp);base64,/.test(src))photos[key]=src;
-    else skipped++;
-  }
-  const count=Object.keys(photos).length;
-  if(!count)return showToast('Tidak ada foto unggahan yang bisa diunduh.','warning');
-  download('Foto-LUNGGI.json',JSON.stringify({format:'lunggi-photos-1',photos}),'application/json');
-  showToast(count+' foto dalam berkas.'+(skipped?' '+skipped+' foto dari URL tidak disertakan.':''),skipped?'warning':'success');
-}
-async function importProfilePhotos(field){
- const file=field.files?.[0];field.value='';
- if(!file)return;
- try{
-  if(file.size>5*1024*1024)throw Error();
-  const pack=JSON.parse(await file.text());
-  if(pack.format!=='lunggi-photos-1'||!pack.photos)throw Error();
-  const images={};
-  for(const {key} of getAllEmployees()){
-   if(!Object.hasOwn(pack.photos,key))continue;
-   const src=pack.photos[key];
-   if(typeof src!=='string'||src.length>400000||!/^data:image\/(jpeg|png|webp);base64,[a-zA-Z0-9+/]+=*$/i.test(src))throw Error();
-   const img=new Image();img.src=src;await img.decode();
-   if(img.naturalWidth>1024||img.naturalHeight>1024)throw Error();
-   images[key]=src;
-  }
-  const count=Object.keys(images).length;
-  if(!count)throw Error();
-  const existing=Object.keys(images).filter(k=>state.photos[k]&&state.photos[k]!==images[k]).length;
-  if(existing&&!confirm('Ganti '+existing+' foto yang berbeda dari berkas ini?'))return;
-  const before=state.photos;
-  state.photos={...before,...images};
-  try{
-    localStorage.setItem(STORAGE_KEY,JSON.stringify(state));
-  }catch(e){
-    state.photos=before;
-    return showToast('Foto tidak tersimpan. Periksa ruang penyimpanan browser.','danger');
-  }
-  renderMain();
-  showToast(count+' foto berhasil dimuat di browser ini.','success');
- }catch(e){showToast('Berkas foto tidak valid. Gunakan Foto-LUNGGI.json dari Galeri.','danger')}
-}
-
-function openPhotoModal(name, evt) {
-  if (evt) { evt.stopPropagation(); evt.preventDefault(); }
-  const emp = getAllEmployees().find(e => e.key === personKey(name)) || { name, role: 'Pegawai Loka POM Sambas', jabatan: '', isKetua: false, teamId: null, ikuLed: 0, ikuJoined: 0 };
-  const [c1, c2] = getPersonPalette(emp.name, emp.teamId);
-  const src = getPersonPhotoUrl(emp.name, emp.teamId);
-  const fallback = getDefaultPortraitSvg(emp.name, emp.teamId);
-  const isCustom = hasCustomPhoto(emp.name);
-  const ledList = emp.teamId ? state.rapk.filter(r => r.teamId === emp.teamId).map(r => r.kode) : [];
-  const joinedList = state.rapk.filter(r => (r.anggota || []).some(a => personKey(a) === personKey(emp.name))).map(r => r.kode);
-  openModal('Foto Profil Pegawai', emp.name, `
-    <div style="display:flex; flex-direction:column; align-items:center; gap:12px; text-align:center; padding:6px 0;">
-      <div style="width:118px; height:118px; border-radius:999px; padding:4px; background:linear-gradient(135deg,${c1},${c2}); box-shadow:0 16px 32px -10px ${c2}88;">
-        <img id="photo-modal-preview" class="avatar-img" src="${src}" alt="${esc(emp.name)}" onerror="this.onerror=null;this.src='${fallback}'"/>
-      </div>
-      <div>
-        <div style="font-size:15px; font-weight:800;">${esc(emp.name)}</div>
-        <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">${esc(emp.jabatan || emp.role)}</div>
-        <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:6px; margin-top:7px;">
-          <span class="badge" style="background:${emp.isKetua ? 'rgba(2,132,199,0.14)' : 'rgba(16,185,129,0.14)'}; color:${emp.isKetua ? '#0284c7' : '#059669'};">${esc(emp.role)}</span>
-          ${ledList.length ? `<span class="badge" style="background:rgba(245,158,11,0.14); color:#d97706;">Ketua ${ledList.length} IKU/Tim</span>` : ''}
-          ${joinedList.length ? `<span class="badge" style="background:rgba(99,102,241,0.14); color:#4f46e5;">Anggota ${joinedList.length} IKU/Tim</span>` : ''}
-        </div>
-      </div>
-    </div>
-    <div style="border-radius:12px; padding:12px 14px; background:var(--surface-subtle); border:1px solid var(--border); display:flex; flex-direction:column; gap:10px;">
-      <label class="btn btn-primary" style="width:100%; cursor:pointer; padding:10px 14px;">
-        <span>📷 Unggah Foto dari Perangkat (JPG / PNG / WebP)</span>
-        <input type="file" accept="image/*" hidden onchange="handlePhotoFileUpload(event, '${jsEsc(emp.name)}')"/>
-      </label>
-      <div style="font-size:11.5px; color:var(--text-muted); text-align:center;">Foto otomatis dipotong kotak &amp; dikompresi ringan agar tersimpan cepat di browser.</div>
-      <div style="display:flex; gap:8px;">
-        <input id="photo-url-input" class="input" style="flex:1;" type="url" placeholder="Atau tempel URL foto (https://...)" value="${isCustom && !String(src).startsWith('data:') ? esc(src) : ''}"/>
-        <button type="button" class="btn btn-sm" onclick="applyPhotoUrl('${jsEsc(emp.name)}')">Pakai URL</button>
-      </div>
-    </div>
-  `, `
-    ${isCustom ? `<button class="btn btn-danger-soft" onclick="removePersonPhoto('${jsEsc(emp.name)}')">Reset Avatar 3D</button>` : ''}
-    <button class="btn" onclick="closeModal()">Tutup</button>
-  `);
-}
-function handlePhotoFileUpload(evt, name) {
-  const file = evt.target.files?.[0];
-  if (!file) return;
-  compressImageToDataUrl(file, dataUrl => {
-    if (!state.photos) state.photos = {};
-    state.photos[personKey(name)] = dataUrl;
-    saveState();
-    triggerBurst(window.innerWidth / 2, window.innerHeight / 2);
-    showToast(`Foto ${name.split(',')[0]} berhasil dipasang!`);
-    openPhotoModal(name);
-    render();
-  });
-}
-function applyPhotoUrl(name) {
-  const url = document.getElementById('photo-url-input')?.value.trim();
-  if (!url || !/^https?:\/\//i.test(url)) return showToast('Masukkan tautan foto yang diawali http:// atau https://', 'warning');
-  if (!state.photos) state.photos = {};
-  state.photos[personKey(name)] = url;
-  saveState();
-  showToast(`Foto URL untuk ${name.split(',')[0]} disimpan.`);
-  openPhotoModal(name);
-  render();
-}
-function removePersonPhoto(name) {
-  if (!state.photos) state.photos = {};
-  const k = personKey(name);
-  if (DEFAULT_PHOTOS[k]) state.photos[k] = ''; else delete state.photos[k];
-  saveState();
-  showToast(`Foto ${name.split(',')[0]} dikembalikan ke Avatar 3D.`, 'info');
-  openPhotoModal(name);
-  render();
-}
+function exportProfilePhotos(...args){return settingsGate.call("exportProfilePhotos",args)}
+function importProfilePhotos(...args){return settingsGate.call("importProfilePhotos",args)}
+function openPhotoModal(...args){return settingsGate.call("openPhotoModal",args)}
+function handlePhotoFileUpload(...args){return settingsGate.call("handlePhotoFileUpload",args)}
+function applyPhotoUrl(...args){return settingsGate.call("applyPhotoUrl",args)}
+function removePersonPhoto(...args){return settingsGate.call("removePersonPhoto",args)}
 function openPhotoGalleryShortcut() {
+  if(!settingsGate.allowed())return settingsGate.login(openPhotoGalleryShortcut);
   setTab('settings');
   setTimeout(() => document.getElementById('photo-gallery-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
 }
@@ -4469,7 +4319,113 @@ const EXTRA_TAB_META = {
   settings: { label:'Pengaturan', sub:'Jadwal pelaporan dan profil tim kerja' }
 };
 
+// LUNGGI: only the Google account admitted by Firebase can download the settings module.
+const settingsGate = (() => {
+ let panel=null, expires=0, timer, loading=false, generation=0, sdk;
+ const allowed=()=>!!panel && Date.now()<expires;
+ function lock(){
+   ++generation;
+   if(!panel)return;
+   panel=null;clearTimeout(timer);
+   closeModal();
+   for(const key of ['modal-body','modal-footer','modal-title','modal-subtitle'])document.getElementById(key).replaceChildren();
+   if(state.activeTab==='settings') setTab('overview');
+ }
+ addEventListener('pagehide',lock);
+ document.addEventListener('visibilitychange',()=>{if(panel&&!allowed())lock()});
+ function prepare(){
+   if(!sdk)sdk=(async()=>{
+     const base='https://www.gstatic.com/firebasejs/11.10.0/firebase-';
+     const [app,A,D]=await Promise.all(['app','auth','database'].map(k=>import(base+k+'.js')));
+     const client=app.initializeApp({
+       apiKey:'AIzaSyBU1QvhgDHdOKsrxv23WKXG2M5Vh-Q11Ro',
+       authDomain:'lunggi-sambas.firebaseapp.com',projectId:'lunggi-sambas',
+       appId:'1:346282588928:web:0255cfccbb0fc339bed1e5',
+       databaseURL:'https://lunggi-sambas-default-rtdb.asia-southeast1.firebasedatabase.app'
+     },'lunggi-admin');
+     const auth=A.initializeAuth(client,{persistence:A.inMemoryPersistence,popupRedirectResolver:A.browserPopupRedirectResolver});
+     const provider=new A.GoogleAuthProvider();
+     provider.setCustomParameters({prompt:'select_account'});
+     return {auth,A,D,client,provider,dispose:()=>app.deleteApp(client)};
+   })().catch(e=>{sdk=null;throw e});
+   return sdk;
+ }
+ async function login(next){
+   if(loading)return;
+   loading=true;
+   const ticket=++generation;
+   const link='<a class="btn btn-sm" href="https://wildah943-dot.github.io/simoni-loka-sambas/" target="_blank" rel="noopener noreferrer">Buka LUNGGI di tab baru</a>';
+   openModal('Pengaturan','Khusus Administrator','<p id="lg-auth-note" role="status">Menyiapkan verifikasi Google…</p><p>Jika jendela login diblokir, buka LUNGGI di tab baru dan pilih Pengaturan kembali.</p>'+link,
+    '<button class="btn" onclick="closeModal()">Batal</button><button class="btn btn-primary" id="lg-auth-go" disabled>Masuk dengan Google</button>');
+   const button=document.getElementById('lg-auth-go'),note=document.getElementById('lg-auth-note');
+   const active=()=>ticket===generation && button.isConnected && document.getElementById('modal-root').classList.contains('open');
+   try{
+     const {auth,A,D,client,provider,dispose}=await prepare();
+     note.textContent='Gunakan akun Google administrator untuk membuka Pengaturan.';
+     button.disabled=false;
+     button.onclick=async()=>{
+       if(!active()||button.disabled)return;
+       button.disabled=true;note.textContent='Menunggu verifikasi Google…';
+       let db;
+       try{
+         await A.signInWithPopup(auth,provider,A.browserPopupRedirectResolver);
+         if(!active())return;
+         db=D.getDatabase(client);D.goOnline(db);
+         const doc=await D.get(D.ref(db,'lunggi/settingsAccess/module'));
+         const code=doc.val();
+         if(typeof code!=='string')throw Error('module');
+         const bytes=new TextEncoder().encode(code);
+         const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');
+         if(digest!=='2e2acc2c3f555a50df9c5823fff4a4a311a608f730b8169fe02b2b3e5c998126')throw Error('version');
+         const url=URL.createObjectURL(new Blob([bytes],{type:'text/javascript'}));
+         let mod;
+         try{mod=await import(url)}finally{URL.revokeObjectURL(url)}
+         if(!active())return;
+         panel=mod;expires=Date.now()+15*60*1000;timer=setTimeout(lock,15*60*1000);
+         openModal('Akses Diberikan','Administrator LUNGGI 4.0',
+          '<p>Selamat datang, Wilda Hasanah.</p><p>Pengaturan terkunci kembali saat Anda keluar dari menu atau setelah 15 menit.</p>',
+          '<button class="btn" onclick="settingsGate.lock()">Batal</button><button class="btn btn-primary" id="lg-auth-open">Buka Pengaturan</button>');
+         document.getElementById('lg-auth-open').onclick=()=>{
+           if(!allowed())return lock();
+           document.getElementById('lg-auth-open').remove();closeModal();next();
+         };
+       }catch(e){
+         if(panel)lock();
+         if(active() && /permission.denied/i.test(String(e))){
+           openModal('Akses Ditolak','Khusus Administrator','<p>Akun ini tidak memiliki izin untuk mengakses Pengaturan LUNGGI 4.0.</p>',
+             '<button class="btn" onclick="closeModal();setTab(\'overview\')">Kembali ke Beranda</button><button class="btn btn-primary" id="lg-auth-retry">Coba akun lain</button>');
+           document.getElementById('lg-auth-retry').onclick=()=>login(next);
+         }else note.textContent='Pengaturan tetap terkunci. Periksa koneksi dan izin pop-up, lalu coba kembali.';
+       }finally{
+         if(db)D.goOffline(db);
+         await A.signOut(auth).catch(()=>{});
+         if(db){sdk=null; await dispose().catch(()=>{}); if(active()){button.onclick=()=>login(next);button.textContent='Coba lagi'}}
+         button.disabled=false;
+       }
+     };
+   }catch{note.textContent='Layanan login belum tersedia. Tutup lalu coba lagi saat terhubung ke internet.'}
+   finally{loading=false}
+ }
+ function cancelPending(){
+   if(document.getElementById('lg-auth-open')&&panel){lock();return true}
+   return false;
+ }
+ function call(name,args){
+   if(allowed())return panel[name](...args);
+   if(panel)lock();
+   if(name==='renderSettings'||name==='auditPanel')return '';
+   if(['openTeamModal','openPhotoModal','openEditLinkModal','openYearLinksModal'].includes(name)){
+     if(name==='openPhotoModal'){args[1]?.stopPropagation();args[1]?.preventDefault()}
+     return login(()=>call(name,args));
+   }
+   showToast('Pengaturan terkunci. Silakan masuk kembali.','warning');
+ }
+ return Object.freeze({allowed,call,lock,login,cancelPending});
+})();
+
 function setTab(id, teamFilter = null) {
+  if(id==="settings"&&!settingsGate.allowed())return settingsGate.login(()=>setTab("settings",teamFilter));
+  if(id!=="settings"&&state.activeTab==="settings"&&settingsGate.allowed()){state.activeTab=id;settingsGate.lock()}
   state.activeTab = id;
   if (id === 'rhpk') ui.rhpkTeam = teamFilter || 'all';
   if (teamFilter) {
@@ -5825,41 +5781,8 @@ async function handleOfficialDocUpload(kind, inputEl) {
   }
 }
 
-function openYearLinksModal() {
-  const yr = getActiveYear();
-  const links = state.portalLinks || createDefaultLinks();
-  openModal(`Atur 5 Tautan Pengisian Resmi Tahun ${yr}`, 'Ganti tautan Google Sheets, Drive & Docs saat berganti tahun anggaran', `
-    <div style="display:flex; flex-direction:column; gap:10px;">
-      ${links.map(lk => `
-        <div>
-          <label class="field-label">${esc(lk.title)}</label>
-          <input id="yl-${esc(lk.id)}" class="input mono" style="width:100%; font-size:11.5px;" type="url" value="${esc(lk.url)}" placeholder="https://docs.google.com/..." />
-        </div>
-      `).join('')}
-    </div>
-  `, `<button class="btn" onclick="closeModal()">Batal</button><button class="btn btn-primary" onclick="saveYearLinksModal()">Simpan Tautan ${yr}</button>`);
-}
-
-function saveYearLinksModal() {
-  if(yearLocked())return showToast('Arsip tahun terkunci di browser ini.','warning');
-  const yr = getActiveYear();
-  (state.portalLinks || []).forEach(lk => {
-    const el = document.getElementById(`yl-${lk.id}`);
-    if (el && el.value.trim()) lk.url = el.value.trim();
-  });
-  const rhpkLk = (state.portalLinks || []).find(l => l.category === 'rhpk');
-  if (rhpkLk?.url) state.rhpk.forEach(x => { x.sheetUrl = rhpkLk.url; });
-  const lkjLk = (state.portalLinks || []).find(l => l.category === 'lkj_interim');
-  if (lkjLk?.url) (state.lkjInterim || []).forEach(x => { x.link = lkjLk.url; });
-  const evLk = (state.portalLinks || []).find(l => l.category === 'eval_internal');
-  if (evLk?.url) (state.evalInternal || []).forEach(x => { x.link = evLk.url; });
-  snapshotActiveYear();
-  saveState();
-  closeModal();
-  showToast(`Seluruh tautan resmi Tahun ${yr} berhasil diperbarui!`, 'success');
-  render();
-}
-
+function openYearLinksModal(...args){return settingsGate.call("openYearLinksModal",args)}
+function saveYearLinksModal(...args){return settingsGate.call("saveYearLinksModal",args)}
 function outputPercent(x) {
   const d=x.outputDisplay;
   const n=d && d.month===getPeriodMonthIdx() && d.year===getActiveYear() ? d.value : x.pcro;
@@ -6156,143 +6079,7 @@ function reportDates(){
  return [['lkj_interim','Lapkin Interim','08'],['eval_internal','Laporan Evaluasi Internal','11']].map(([key,name,day])=>
   [key,name,saved?.[key]??(year===2026?'2027-01-'+day:'')]);
 }
-function renderSettings() {
-  const isHead=e=>e.role==='Kepala Loka POM';
-  const allEmp=getAllEmployees().sort((a,b)=>Number(isHead(b))-Number(isHead(a)));
-  const dueMonth=new Date(getActiveYear(),getPeriodMonthIdx()+1,1);
-  const ym=dueMonth.getFullYear()+'-'+String(dueMonth.getMonth()+1).padStart(2,'0');
-  const customCount = allEmp.filter(e => hasCustomPhoto(e.name)).length;
-const shownEmp = allEmp.filter(e => ui.photoFilter === 'all' ? true : ui.photoFilter === 'kepala' ? isHead(e) : ui.photoFilter === 'ketua' ? e.isKetua : e.role === 'Anggota Tim Kerja');
-
-  return `
-    <div class="animate-3d" style="display:flex; flex-direction:column; gap:18px;">
-        <div class="card card-pad" style="display:flex; flex-direction:column; gap:14px;">
-          <div><h2 class="card-title">Batas Waktu Pelaporan Awal Bulan</h2><p class="card-sub">Periode ${esc(state.currentPeriod)} · Jadwal terkunci untuk semua perangkat. Batas pengisian berlaku pada bulan berikutnya (WIB).</p></div>
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:12px">
-            ${[['rhpk','RHPK'],['caput','Caput'],['rapk','RAPK']].map(([key,name])=>
-              `<div><label for="dl-${key}" class="field-label">${name}</label><input readonly disabled id="dl-${key}" class="input tabular" style="width:100%;min-width:0" type="date" required min="${ym}-01" max="${ym}-28" value="${ym}-${String(state.deadlines[key]).padStart(2,'0')}"></div>`).join('')}
-
-
-
-          </div>
-          <div class="card-sub">Tanggal khusus laporan tahun ${getActiveYear()} · Jadwal resmi terkunci</div>
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px">
-           ${reportDates().map(([key,name,date])=>`<div><label for="dl-${key}" class="field-label">${name}</label><input readonly disabled id="dl-${key}" class="input tabular" style="width:100%;min-width:0" type="date" min="${getActiveYear()}-01-01" max="${getActiveYear()+1}-12-31" value="${esc(date)}"></div>`).join('')}
-          </div>
-          
-        </div>
-      <div class="card card-pad" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
-        <div><h2 class="card-title">Google Sites</h2><p class="card-sub">Khusus pengguna dengan akses editor.</p></div>
-        <a class="btn btn-sm" href="https://sites.google.com/u/0/d/1swFFKu5w-4I-i2eGxImTRbkW8jeX7QPq/p/1h656j4_Hm7F1u9KtbwAEp09tcy7_1L9z/edit" target="_blank" rel="noopener noreferrer">Edit halaman ini ↗</a>
-      </div>
-      <div id="photo-gallery-section" class="card">
-        <div class="card-header" style="background:linear-gradient(90deg, rgba(2,132,199,0.08), rgba(16,185,129,0.07), rgba(245,158,11,0.07));">
-          <div>
-            <h2 class="card-title">📷 Galeri Foto Profil Pegawai (${allEmp.length} Orang)</h2>
-            <p class="card-sub">Klik foto atau tombol <strong>Pasang Foto</strong> untuk mengunggah foto profil pegawai</p>
-          </div>
-          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-            <span class="badge tabular" style="background:rgba(16,185,129,0.14); color:#059669;">${customCount}/${allEmp.length} Foto Asli</span>
-            <button class="btn btn-sm ${ui.photoFilter === 'all' ? 'btn-primary' : ''}" onclick="ui.photoFilter='all'; renderMain()">Semua (${allEmp.length})</button>
-            <button class="btn btn-sm ${ui.photoFilter === 'kepala' ? 'btn-primary' : ''}" onclick="ui.photoFilter='kepala'; renderMain()">Kepala (${allEmp.filter(isHead).length})</button>
-            <button class="btn btn-sm ${ui.photoFilter === 'ketua' ? 'btn-primary' : ''}" onclick="ui.photoFilter='ketua'; renderMain()">Ketua (${allEmp.filter(e => e.isKetua).length})</button>
-            <button class="btn btn-sm ${ui.photoFilter === 'anggota' ? 'btn-primary' : ''}" onclick="ui.photoFilter='anggota'; renderMain()">Anggota (${allEmp.filter(e => e.role === 'Anggota Tim Kerja').length})</button>
-          </div>
-        </div>
-        <div class="card-pad">
-          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px">
-            <button class="btn btn-sm" type="button" onclick="exportProfilePhotos()">Unduh foto</button>
-            <button class="btn btn-sm" type="button" onclick="document.getElementById('load-profile-photos').click()">Impor foto</button>
-            <input type="file" hidden id="load-profile-photos" accept=".json,application/json" onchange="importProfilePhotos(this)">
-            <small style="color:var(--text-muted)">Foto unggahan tersimpan di browser ini. Pindahkan berkas foto hanya ke perangkat yang berwenang.</small>
-          </div>
-          <div class="photo-gallery-grid">
-            ${shownEmp.map(emp => {
-              const custom = hasCustomPhoto(emp.name);
-              return `
-                <div class="photo-person-card">
-                  ${renderAvatar(emp.name, 52, emp.teamId, true)}
-                  <div style="min-width:0; flex:1;">
-                    <div style="font-size:12.5px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${esc(emp.name)}">${esc(emp.name)}</div>
-                    <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">${emp.isKetua ? `Ketua · ${emp.ikuLed} IKU/Tim` : emp.ikuJoined ? `Anggota · ${emp.ikuJoined} IKU/Tim` : isHead(emp) ? 'Kepala Loka POM Sambas' : esc(emp.role)}</div>
-                    <div style="display:flex; align-items:center; gap:6px; margin-top:7px;">
-                      <button class="btn btn-sm ${custom ? '' : 'btn-primary'}" style="padding:3px 9px; font-size:11px;" onclick="openPhotoModal('${jsEsc(emp.name)}', event)">${custom ? 'Ganti Foto' : 'Pasang Foto'}</button>
-                      ${custom ? `<span style="font-size:10.5px; font-weight:700; color:#10b981;">✓ Terpasang</span>` : ''}
-                    </div>
-                  </div>
-                </div>`;
-            }).join('')}
-          </div>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-header">
-          <div><h2 class="card-title">Master Tautan Pengisian (Pusat, BBPOM Pontianak &amp; Internal)</h2><p class="card-sub">Tautan Google Sheets, Google Drive &amp; Portal yang muncul di dashboard dan pesan WA</p></div>
-          <button class="btn btn-success btn-sm" onclick="openEditLinkModal(null)">+ Tambah Tautan</button>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Tautan &amp; Ikon</th><th>Kategori</th><th>Sumber</th><th class="text-right">Aksi</th></tr></thead>
-            <tbody>
-              ${state.portalLinks.map(lk => `
-                <tr>
-                  <td>
-                    <div style="display:flex; align-items:center; gap:10px;">
-                      <span style="width:32px; height:32px; border-radius:8px; background:var(--bg); border:1px solid var(--border); display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;">${linkBrandIcon(lk.iconType, 18)}</span>
-                      <div>
-                        <div style="font-weight:700">${esc(lk.title)}</div>
-                        <a href="${esc(lk.url)}" target="_blank" rel="noopener" style="font-size:11px; color:#0284c7; text-decoration:none; word-break:break-all;">${esc(lk.url.slice(0, 62))}${lk.url.length > 62 ? '...' : ''}</a>
-                      </div>
-                    </div>
-                  </td>
-                  <td style="text-transform:uppercase; font-weight:700; font-size:11px;">${esc(lk.category)}</td>
-                  <td style="color:var(--text-muted)">${esc(lk.source)}</td>
-                  <td class="text-right" style="white-space:nowrap;">
-                    <button class="btn btn-sm" onclick="openEditLinkModal('${lk.id}')">Ubah</button>
-                    <button class="btn btn-sm btn-danger-soft" onclick="deletePortalLink('${lk.id}')">Hapus</button>
-                  </td>
-                </tr>`).join('')}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-header"><div><h2 class="card-title">Master Tim Kerja &amp; Profil Ketua Tim</h2><p class="card-sub">Daftar Ketua Tim Kerja Loka POM di Kabupaten Sambas · Klik foto atau tombol Ubah untuk memperbarui profil</p></div><button class="btn btn-primary btn-sm" onclick="openTeamModal(null)">+ Tambah Tim</button></div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Ketua Tim Kerja</th><th>Tim Kerja / Klaster</th><th>Fungsi</th><th class="text-right">Aksi</th></tr></thead>
-            <tbody>
-              ${state.teams.map((t, i) => `
-                <tr>
-                  <td>
-                    <div style="display:flex; align-items:center; gap:10px;">
-                      ${renderAvatar(t.pic, 36, t.id, true)}
-                      <div>
-                        <div style="font-weight:700">${esc(t.pic)}</div>
-                        <div style="font-size:11px; color:var(--text-muted)">${esc(t.jabatan || '')}</div>
-                      </div>
-                    </div>
-                  </td>
-                  <td style="font-weight:700"><span class="badge-dot" style="display:inline-block; background:${TEAM_COLORS[i % TEAM_COLORS.length].hex}; margin-right:8px;"></span>${esc(t.name)}</td>
-                  <td><span class="badge" style="background:rgba(0,166,81,0.12); color:#008E46; font-weight:700;">${esc(t.fungsi || '-')}</span></td>
-                  <td class="text-right" style="white-space:nowrap;">
-                    <button class="btn btn-sm" onclick="openPhotoModal('${jsEsc(t.pic)}', event)">📷 Foto</button>
-                    <button class="btn btn-sm" onclick="openTeamModal('${t.id}')">Ubah</button>
-                  </td>
-                </tr>`).join('')}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  `;
-}
-
-// =============================================================================
-// CRUD & MODALS
-// =============================================================================
+function renderSettings(...args){return settingsGate.call("renderSettings",args)}
 function toggleRhpkCheck(id, key, evt) {
   if(ledger().frozen){showToast('Arsip lokal terkunci. Buka revisi di Pengaturan.','warning');return;}
   const item = state.rhpk.find(x => x.id === id); if (!item) return;
@@ -6321,7 +6108,7 @@ function openModal(title, sub, body, foot) {
   document.getElementById('modal-footer').innerHTML = foot;
   document.getElementById('modal-root').classList.add('open');
 }
-function closeModal() { document.getElementById('modal-root').classList.remove('open'); }
+function closeModal() { if(settingsGate.cancelPending())return; document.getElementById('modal-root').classList.remove('open'); }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
 document.getElementById('modal-root').addEventListener('click', e => { if (e.target.id === 'modal-root') closeModal(); });
 
@@ -6478,93 +6265,12 @@ function createItem(type) {
   else state.rapk.push({ id: 'IKU-' + Date.now(), kode: document.getElementById('n-kode').value.trim() || 'IKU-NEW', nama, teamId, satuan: document.getElementById('n-sat').value.trim() || '%', targetPeriode: Number(document.getElementById('n-tgt').value) || 0, realisasi: 0, status: 'belum', updatedAt: '-', buktiUrl: '', kendala: '', rtl: '', catatanReviewer: '' });
   saveState(); closeModal(); showToast('Item berhasil ditambahkan.'); render();
 }
-function openTeamModal(id) {
-  const t = id ? getTeam(id) : { id: '', name: '', pic: '', jabatan: '', nip: '', fungsi: '', phone: '' };
-  openModal(id ? `Ubah ${t.name}` : 'Tambah Tim Kerja', 'Data Ketua Tim Kerja', `
-    ${id ? `<div style="display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 12px; border-radius:12px; background:var(--surface-subtle); border:1px solid var(--border);"><div style="display:flex; align-items:center; gap:10px;">${renderAvatar(t.pic, 46, t.id, true)}<div><div style="font-weight:700; font-size:13px;">${esc(t.pic)}</div><div style="font-size:11.5px; color:var(--text-muted)">Klik foto atau tombol untuk pasang foto asli</div></div></div><button type="button" class="btn btn-sm btn-primary" onclick="openPhotoModal('${jsEsc(t.pic)}', event)">📷 Ganti Foto</button></div>` : ''}
-<div class="grid-2"><div><label class="field-label">Nama Tim Kerja / Klaster</label><input id="t-name" class="input" style="width:100%" value="${esc(t.name)}"/></div><div><label class="field-label">Nama Ketua Tim (PIC)</label><input id="t-pic" class="input" style="width:100%" value="${esc(t.pic)}"/></div><div style="grid-column:1/-1"><label class="field-label">Fungsi</label><input id="t-fungsi" ${fixedMasterField('fungsi',id)?'readonly aria-readonly="true"':''} class="input" style="width:100%" placeholder="Contoh: Pemeriksaan / Pengujian / Infokom / Penindakan / Tata Usaha" value="${esc(t.fungsi || '')}"/></div></div>
-    `,`<button class="btn" onclick="closeModal()">Batal</button><button class="btn btn-primary" onclick="saveTeam('${id || ''}')">Simpan</button>`);
-}
-function saveTeam(id) {
-  if(yearLocked())return showToast('Arsip tahun terkunci di browser ini.','warning');
-  const [name,pic,fungsi]=['t-name','t-pic','t-fungsi'].map(id=>document.getElementById(id).value.trim());
-  if (!name || !pic) return showToast('Nama Tim dan Nama Ketua Tim wajib diisi.', 'warning');
-  if (id) { const t=state.teams.find(x=>x.id===id); if(t) Object.assign(t,{name,pic,fungsi}); }
-  else state.teams.push({id:'tim-'+Date.now(),name,pic,jabatan:'',nip:'',fungsi,phone:''});
-  saveState(); closeModal(); showToast('Data Ketua Tim disimpan.'); render();
-}
-function saveWebhook() {
-  state.syncWebhookUrl = document.getElementById('webhook-url').value.trim();
-  saveState({ skipCloud: true });
-  startAutoPoll();
-  updateSyncPill();
-  if (state.syncWebhookUrl) {
-    showToast('URL Apps Script disimpan — menguji sinkronisasi Cloud...', 'info');
-    syncPullNow(false);
-  } else {
-    showToast('URL sinkronisasi cloud dihapus (mode real-time lokal).', 'info');
-    renderMain();
-  }
-}
-
-function openEditLinkModal(linkId) {
-  const lk = linkId ? state.portalLinks.find(x => x.id === linkId) : { id: '', title: '', source: 'Pusat / BBPOM Pontianak / Internal', category: 'caput', iconType: 'sheets', url: '' };
-  if (!lk) return;
-  openModal(linkId ? `Ubah Tautan · ${lk.title}` : 'Tambah Tautan Pengisian Resmi', 'Google Sheets, Google Drive, atau Portal Web BPOM', `
-    <div><label class="field-label">Nama Tautan</label><input id="l-title" class="input" style="width:100%" value="${esc(lk.title)}" placeholder="Contoh: Spreadsheet Capaian Output Internal"/></div>
-    <div><label class="field-label">URL Tautan (https://...)</label><input id="l-url" class="input mono" style="width:100%" type="url" value="${esc(lk.url)}" placeholder="https://docs.google.com/..."/></div>
-    <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:10px;">
-      <div><label class="field-label">Kategori</label><select id="l-cat" class="select" style="width:100%">
-        <option value="caput" ${lk.category === 'caput' ? 'selected' : ''}>Capaian Output</option>
-        <option value="rhpk" ${lk.category === 'rhpk' ? 'selected' : ''}>Kertas Kerja RHPK</option>
-        <option value="rapk" ${lk.category === 'rapk' ? 'selected' : ''}>Capaian RAPK</option>
-        <option value="lkj_interim" ${lk.category === 'lkj_interim' ? 'selected' : ''}>Laporan Kinerja Interim</option>
-        <option value="eval_internal" ${lk.category === 'eval_internal' ? 'selected' : ''}>Laporan Evaluasi Internal</option>
-        <option value="lainnya" ${lk.category === 'lainnya' ? 'selected' : ''}>Lainnya</option>
-      </select></div>
-      <div><label class="field-label">Ikon</label><select id="l-icon" class="select" style="width:100%">
-        <option value="sheets" ${lk.iconType === 'sheets' ? 'selected' : ''}>Google Sheets</option>
-        <option value="docs" ${lk.iconType === 'docs' ? 'selected' : ''}>Google Docs</option>
-        <option value="drive" ${lk.iconType === 'drive' ? 'selected' : ''}>Google Drive</option>
-        <option value="web" ${lk.iconType === 'web' ? 'selected' : ''}>Portal Web</option>
-      </select></div>
-      <div><label class="field-label">Sumber</label><input id="l-src" ${fixedMasterField('source',linkId)?'readonly aria-readonly="true"':''} class="input" style="width:100%" value="${esc(lk.source)}" placeholder="Pusat / BBPOM / Internal"/></div>
-    </div>
-  `, `<button class="btn" onclick="closeModal()">Batal</button><button class="btn btn-success" onclick="savePortalLink('${linkId || ''}')">Simpan Tautan</button>`);
-}
-
-function savePortalLink(linkId) {
-  if(yearLocked())return showToast('Arsip tahun terkunci di browser ini.','warning');
-  const title = document.getElementById('l-title').value.trim();
-  const url = document.getElementById('l-url').value.trim();
-  const category = document.getElementById('l-cat').value;
-  const iconType = document.getElementById('l-icon').value;
-  const source = document.getElementById('l-src').value.trim() || 'Internal Loka POM Sambas';
-  if (!title || !url) return showToast('Nama tautan dan URL wajib diisi.', 'warning');
-  const styleMap = {
-    sheets: { grad: 'linear-gradient(135deg,#008E46,#00A651)', accent: '#00A651' },
-    docs:   { grad: 'linear-gradient(135deg,#00529B,#00A651)', accent: '#0066B3' },
-    drive:  { grad: 'linear-gradient(135deg,#003B73,#0066B3)', accent: '#004B8D' },
-    web:    { grad: 'linear-gradient(135deg,#002A54,#004B8D)', accent: '#003B73' }
-  };
-  const st = category === 'rapk' ? { grad: 'linear-gradient(135deg,#004B8D,#00A651)', accent: '#007A5E' } : (styleMap[iconType] || styleMap.web);
-  if (linkId) {
-    const idx = state.portalLinks.findIndex(x => x.id === linkId);
-    if (idx >= 0) state.portalLinks[idx] = { ...state.portalLinks[idx], title, url, category, iconType, source, ...st };
-  } else {
-    state.portalLinks.push({ id: 'link-' + Date.now(), title, url, category, iconType, source, ...st });
-  }
-  addLog('Wilda Hasanah, S.A.P. (Perencana)', `${linkId ? 'Memperbarui' : 'Menambahkan'} tautan resmi: ${title}`);
-  saveState(); closeModal(); showToast('Tautan resmi berhasil disimpan.'); render();
-}
-
-function deletePortalLink(linkId) {
-  if(yearLocked())return showToast('Arsip tahun terkunci di browser ini.','warning');
-  state.portalLinks = state.portalLinks.filter(x => x.id !== linkId);
-  saveState(); showToast('Tautan dihapus.', 'info'); render();
-}
-
-// Export / Import
+function openTeamModal(...args){return settingsGate.call("openTeamModal",args)}
+function saveTeam(...args){return settingsGate.call("saveTeam",args)}
+function saveWebhook(...args){return settingsGate.call("saveWebhook",args)}
+function openEditLinkModal(...args){return settingsGate.call("openEditLinkModal",args)}
+function savePortalLink(...args){return settingsGate.call("savePortalLink",args)}
+function deletePortalLink(...args){return settingsGate.call("deletePortalLink",args)}
 function download(name, content, type) {
   const a = document.createElement('a'), url = URL.createObjectURL(new Blob([content], { type }));
   a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
@@ -6931,6 +6637,7 @@ function deleteEvalItem(id) {
 }
 
 function renderMain() {
+  if(state.activeTab==="settings"&&!settingsGate.allowed())state.activeTab="overview";
   const el = document.getElementById('main-content');
   if (!el) return;
   if(yearMissing()&&!readAudit().frozen&&auditGroups.includes(state.activeTab)){
@@ -6988,6 +6695,7 @@ function renderMain() {
 }
 
 function render() {
+  if(state.activeTab==="settings"&&!settingsGate.allowed())state.activeTab="overview";
   enforceDates();
   applyMasterLabels();
   if(!auditView||auditView.ref!==state||auditView.period!==state.currentPeriod){
