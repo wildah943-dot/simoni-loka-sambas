@@ -4444,6 +4444,8 @@ const NAV_ITEMS = [
     icon: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>' },
   { id: 'rapk', label: 'Capaian RAPK', sub: 'Monitoring Indikator Kinerja Utama (IKU) & Target RAPK Bulanan (B01–B12)', color: '#7dd3fc', grad: 'linear-gradient(135deg,#004B8D,#008E46)',
     icon: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>' },
+  { id: 'anggaran', label: 'Capaian Efektivitas Anggaran', sub: 'Rincian Output dan Anggaran · Loka POM Sambas', color: '#4ade80', grad: 'linear-gradient(135deg,#004B8D,#008E46)',
+    icon: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 15v-3m5 3V9m5 6v-5"/>' },
   { id: 'lkj_interim', label: 'Lapkin Interim', sub: 'Monitoring Penyusunan & Reviu Lapkin Interim Triwulanan · Loka POM Sambas', color: '#38bdf8', grad: 'linear-gradient(135deg,#00529B,#00A651)',
     icon: '<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>' },
   { id: 'eval_internal', label: 'Laporan Evaluasi Internal', sub: 'Pemantauan Evaluasi AKIP/SAKIP Internal, Manajemen Risiko, CAPA & Zona Integritas', color: '#4ade80', grad: 'linear-gradient(135deg,#003B73,#00A651)',
@@ -5968,6 +5970,89 @@ function renderCaput() {
   `;
 }
 
+// Tautan per RO untuk 2026. Nominal dan persentase anggaran hanya di Google Sheets.
+function renderAnggaran() {
+  const gids = ["0","1037342136","2023430748","817764477","588616281","1883300997","231313506","528183630","373236387","1152984427","945635046","1351081927"];
+  const month = getPeriodsForYear(2026).indexOf(state.currentPeriod);
+  if (getActiveYear() !== 2026 || month < 0) return '<div class="card card-pad">Tautan anggaran untuk periode ini belum tersedia.</div>';
+  const gid = gids[month];
+  const url = 'https://docs.google.com/spreadsheets/d/1s5q13FiD_wvhbIX0Vf-4wrtXZTaS8IB5_N2Xads4oGU/edit?gid=' + gid + '#gid=' + gid;
+  const rows = createOfficialCaputList().map((ro,i) => {
+    const x = state.caput.find(item => item.kode === ro.kode) || ro;
+    const t = caputPic(x);
+    const n = i + 5;
+    const range = month < 3 ? 'A' + n + ':I' + n : 'B' + n + ':J' + n;
+    return `<tr style="cursor:pointer" onclick="if(!event.target.closest('a,button'))this.querySelector('a').click()">
+                    <td style="max-width:420px;">
+                      <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                        <span class="mono" style="font-weight:700; padding:2px 7px; border-radius:6px; background:var(--accent-blue-bg); color:var(--accent-blue);">${esc(x.kode)}</span>
+                      </div>
+                      <div style="font-weight:700; margin-top:4px;">${esc(x.nama)}</div>
+                    </td>
+                    <td>
+                      <div style="display:flex; align-items:center; gap:9px;">
+                        ${renderAvatar(t.pic, 34, t.id, true)}
+                        <div>
+                          <div style="font-weight:700">${esc(t.name)}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="text-right" style="font-weight:700">${esc(x.satuan || '—')}</td>
+                    <td class="text-right"><a class="ea-open" href="${esc(url)}&amp;range=${range}" target="_blank" rel="noopener noreferrer" aria-label="Buka anggaran ${esc(x.kode)} di Google Sheets">Buka RO ↗</a></td>
+                  </tr>`;
+  });
+  return `
+    <div class="animate-3d ea-page" style="display:flex; flex-direction:column; gap:16px; padding-bottom:84px;">
+    <div class="card card-pad no-print" style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px;">
+      <div style="display:flex; flex-wrap:wrap; align-items:center; gap:14px;">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <div style="width:36px; height:36px; border-radius:10px; background:var(--bg); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+              ${linkBrandIcon('sheets', 21)}
+            </div>
+            <div>
+              <div style="font-size:12.5px; font-weight:800;">Spreadsheet Capaian Efektivitas Anggaran</div>
+              <div style="font-size:11px; color:var(--text-muted);">${esc(state.currentPeriod)}</div>
+            </div>
+            <a class="btn btn-sm ea-sheet" style="background:linear-gradient(135deg,#008E46,#00A651); color:#fff; border-color:transparent;" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Buka ↗</a>
+            <button class="btn btn-sm" onclick="salinAnggaran(this)">Salin</button>
+          </div>
+      </div>
+      <button class="btn btn-sm" onclick="openEditLinkModal(null)">+ Link</button>
+    </div>
+      <div class="card">
+        <div class="card-header" style="border-left:4px solid var(--accent-blue);">
+          <div>
+            <h2 class="card-title">Daftar Rincian Output (RO)</h2>
+            <p class="card-sub">Pilih baris untuk melihat anggaran per RO di Google Sheets.</p>
+            ${month === 9 ? '<p class="card-sub">Judul di tab Oktober masih mencantumkan September. Periksa periode sebelum mengisi.</p>' : ''}
+          </div>
+          <span class="badge tabular" style="background:var(--accent-blue-bg);color:var(--accent-blue)">${rows.length} RO</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Kode &amp; Rincian Output</th><th>Tim / PIC</th><th class="text-right">Satuan</th><th class="text-right">Anggaran</th></tr></thead>
+            <tbody>${rows.join('')}</tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+async function salinAnggaran(button) {
+  const url = button.parentElement.querySelector('.ea-sheet').href;
+  try { await navigator.clipboard.writeText(url); }
+  catch (_) {
+    const field = document.createElement('textarea');
+    field.value = url; field.readOnly = true; field.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+    let ok = false;
+    try { document.body.append(field); field.focus({preventScroll:true}); field.select(); ok = document.execCommand('copy'); }
+    catch (_) {} finally { field.remove(); button.focus({preventScroll:true}); }
+    if (!ok) return window.prompt('Salin tautan anggaran berikut', url);
+  }
+  showToast('Tautan anggaran berhasil disalin!', 'success');
+}
+
 function assignedForms(team,items=state.rapk){
  const forms=yearForms(),names=yearMap(getActiveYear()).rap;
  return items.filter(x=>x.teamId===team && forms[x.kode] && sameKey(x.nama,names[x.kode]) && items.filter(y=>y.kode===x.kode).length===1)
@@ -6779,6 +6864,7 @@ function renderMain() {
   if (state.activeTab === 'caput')    el.innerHTML = renderCaput();
   if (state.activeTab === 'rhpk')     el.innerHTML = renderRhpk();
   if (state.activeTab === 'rapk')          el.innerHTML = renderRapk();
+  if (state.activeTab === 'anggaran')      el.innerHTML = renderAnggaran();
   if (state.activeTab === 'lkj_interim')   el.innerHTML = renderLkjInterim();
   if (state.activeTab === 'eval_internal') el.innerHTML = renderEvalInternal();
   if (state.activeTab === 'documents')     el.innerHTML = '<div class="animate-3d">' + renderYearUploadHub() + '</div>';
@@ -6928,6 +7014,14 @@ html .sidebar{width:var(--lg-side);border:none;overflow-y:auto;overscroll-behavi
 .sidebar-nav{flex:none;overflow:visible;padding:4px 14px 20px;gap:4px}
 .nav-btn[data-lg-route="documents"] .lg-navtxt>span{white-space:normal;text-wrap:balance}
 .nav-btn[data-lg-route="documents"] .lg-navtxt>svg{flex:none}
+.nav-btn[data-lg-route="anggaran"] .lg-navtxt>span{white-space:normal;text-wrap:balance;text-align:left}
+.nav-btn[data-lg-route="anggaran"] .lg-navtxt>svg{flex:none}
+.ea-page .ea-open{display:inline-flex;align-items:center;min-height:36px;white-space:nowrap;text-decoration:none;font-weight:800;color:var(--accent-green)}
+.ea-page .ea-open:hover,.ea-page tr:hover .ea-open{text-decoration:underline;text-underline-offset:3px}
+.ea-page .card-header,.ea-page .card-pad>div>div{flex-wrap:wrap;gap:12px}
+.ea-page .card-pad>div,.ea-page .card-pad>div>div{min-width:0}
+.ea-page .card-pad>div>div>div:nth-child(2){flex:1 1 220px}
+@media(max-width:790px){.ea-page .ea-open{min-height:28px}.ea-page .card-pad>div{flex-basis:100%}}
 .lg-group{font-size:.735rem!important;color:#a4bbd2!important;font-weight:700;letter-spacing:.12em!important;text-transform:uppercase}
 .lg-group{margin:21px 12px 7px}
 .lg-group:nth-of-type(2){margin-top:23px}
@@ -7430,8 +7524,8 @@ SOFTWARE.
   const countOpen = list=>(list||[]).filter(v=>v.status!=='terverifikasi').length;
   const cap = v=>Math.max(0,Math.min(100,Number(v)||0));
   const classes=NAV_ITEMS.map(item=>item.id);
-  const labels=['Beranda','Capaian Output','Kertas Kerja RHPK','Capaian RAPK','Lapkin Interim','Laporan Evaluasi Internal','Dokumen dan Tahun Anggaran'];
-  const glyphNav=['LayoutDashboard','ChartColumnBig','ClipboardList','Target','FileText','ClipboardCheck','FolderOpen'];
+  const labels=NAV_ITEMS.map(item=>item.label);
+  const glyphNav=['LayoutDashboard','ChartColumnBig','ClipboardList','Target','FileChartColumn','FileText','ClipboardCheck','FolderOpen'];
   const tabs={
     overview:'Pelaporan bulanan',caput:'Capaian Output',rhpk:'Kertas Kerja RHPK',rapk:'Capaian RAPK',
     lkj_interim:'Laporan Kinerja Interim',eval_internal:'Laporan Evaluasi Internal',documents:'Dokumen dan tahun anggaran',whatsapp:'Koordinasi tim',settings:'Pengaturan'
@@ -7604,7 +7698,8 @@ if (!focus) return {heading:'Isian pelaporan sudah lengkap',sub:'Kelengkapan dip
     const mobile=all('button',one('#mobile-nav'));
     all('.lg-ui',desk).forEach(n=>n.remove());
     btns.forEach((b,i)=>{
-      if(i===0||i===4||i===6)b.before(el('div','lg-group',i===0?'Pemantauan':i===4?'Laporan':'DOKUMEN'));
+      const group=({overview:'Pemantauan',lkj_interim:'Laporan',documents:'DOKUMEN'})[classes[i]];
+      if(group)b.before(el('div','lg-group',group));
       if(i>=classes.length)return;
       const active=id===classes[i];
       const label=one('.nav-btn-left',b);
@@ -8105,7 +8200,7 @@ function paint(){
  if(!home){open='';return}
  if(home.classList.contains('v4-home'))return;
  const find=s=>home.querySelector(s);
- const nav=[...document.querySelectorAll('#desktop-nav .nav-btn')].slice(1,7);
+ const nav=[...document.querySelectorAll('#desktop-nav .nav-btn')].filter(b=>b.getAttribute('onclick')!=="setTab('anggaran')").slice(1,7);
  if(nav.length!==6||!find('.lx-team'))return;
  home.classList.add('v4-home');
  const selected=find('.lg-period').textContent;
@@ -8333,48 +8428,6 @@ paint()
       if (pending && !busy && Date.now() - lastCheck > 2500 && !editing()) check();
     }, 3000);
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, {once:true});
-  else start();
-})();
-</script>
-<!-- LUNGGI: tautan Capaian Efektivitas Anggaran (terpisah dari data dan rumus) -->
-<style>
-#desktop-nav .lunggi-anggaran-link{display:flex;align-items:center;gap:12px;width:100%;min-height:46px;padding:11px 13px;border:0;border-radius:10px;background:transparent;color:#dbe7f5;font:600 .875rem/1.35 var(--font-sans);text-decoration:none;text-align:left;flex:none;white-space:normal}
-#desktop-nav .lunggi-anggaran-link svg{color:#a2c2de;flex:none}
-#desktop-nav .lunggi-anggaran-link:hover,#desktop-nav .lunggi-anggaran-link:focus-visible{background:var(--sidebar-surface);color:#fff}
-#mobile-nav .lunggi-anggaran-link{text-decoration:none;flex:none;white-space:nowrap}
-</style>
-<script id="lunggi-anggaran-link">
-(() => {
-  'use strict';
-  const href = 'https://docs.google.com/spreadsheets/d/1s5q13FiD_wvhbIX0Vf-4wrtXZTaS8IB5_N2Xads4oGU/edit?gid=1351081927#gid=1351081927';
-  const label = 'Capaian Efektivitas Anggaran';
-  function mount(id, mobile) {
-    const nav = document.getElementById(id);
-    if (!nav) return;
-    function insert() {
-      const rapk = nav.querySelector("button[onclick=\"setTab('rapk')\"]");
-      if (!rapk) return;
-      let a = nav.querySelector('a.lunggi-anggaran-link');
-      if (!a) {
-        a = document.createElement('a');
-        a.className = 'lunggi-anggaran-link no-print' + (mobile ? ' btn btn-sm' : '');
-        a.href = href;
-        a.target = '_blank';
-        a.rel = 'noopener noreferrer';
-        a.title = label + ' (buka Google Sheets)';
-        if (!mobile) a.innerHTML = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 15v-3m5 3V9m5 6v-5"/></svg>';
-        const text = document.createElement('span');
-        if (mobile) text.className = 'lg-mobiletxt';
-        text.textContent = label;
-        a.append(text);
-      }
-      if (rapk.nextElementSibling !== a) rapk.after(a);
-    }
-    insert();
-    new MutationObserver(insert).observe(nav, {childList:true});
-  }
-  function start(){ mount('desktop-nav', false); mount('mobile-nav', true); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, {once:true});
   else start();
 })();
