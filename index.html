@@ -6421,6 +6421,24 @@ function reportDates(){
   [key,name,saved?.[key]??(year===2026?'2027-01-'+day:'')]);
 }
 function renderSettings(...args){return settingsGate.call("renderSettings",args)}
+// Tampilkan jadwal resmi pada formulir yang sudah dibuka administrator.
+function renderAnggaranDeadline(root) {
+  const rapk = root.querySelector('#dl-rapk');
+  if (!rapk || root.querySelector('#dl-anggaran')) return;
+  const [,name,due] = monthlyCutoffs(getActiveYear(), getPeriodMonthIdx(), state.deadlines)
+    .find(([key]) => key === 'anggaran');
+  const iso = [due.getFullYear(), due.getMonth()+1, due.getDate()]
+    .map(n => String(n).padStart(2,'0')).join('-');
+  const field = rapk.parentElement.cloneNode(true);
+  const label = field.querySelector('label');
+  const input = field.querySelector('input');
+  input.id = label.htmlFor = 'dl-anggaran';
+  label.textContent = name;
+  input.setAttribute('aria-label', name);
+  input.defaultValue = input.value = iso;
+  input.readOnly = input.disabled = true;
+  rapk.parentElement.after(field);
+}
 function toggleRhpkCheck(id, key, evt) {
   if(ledger().frozen){showToast('Arsip lokal terkunci. Buka revisi di Pengaturan.','warning');return;}
   const item = state.rhpk.find(x => x.id === id); if (!item) return;
@@ -6999,7 +7017,10 @@ function renderMain() {
   if (state.activeTab === 'eval_internal') el.innerHTML = renderEvalInternal();
   if (state.activeTab === 'documents')     el.innerHTML = '<div class="animate-3d">' + renderYearUploadHub() + '</div>';
   if (state.activeTab === 'whatsapp') el.innerHTML = renderWhatsapp();
-  if (state.activeTab === 'settings') el.innerHTML = auditPanel()+renderSettings();
+  if (state.activeTab === 'settings') {
+    el.innerHTML = auditPanel()+renderSettings();
+    renderAnggaranDeadline(el);
+  }
   if(auditGroups.includes(state.activeTab)){
     if(readAudit().frozen){
       for(const btn of el.querySelectorAll('button[onclick*="openItemModal"],button[onclick*="toggleRhpkCheck"]'))btn.disabled=true
