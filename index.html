@@ -8335,6 +8335,16 @@ html:not([data-lg-classic]) .v4-home .v4-info{grid-template-columns:repeat(3,min
 .v4-home .v4-info h2{grid-column:1/-1;font-size:16px}
 .v4-home .v4-info button.v4-cutoff{flex-direction:column;align-items:flex-start;gap:3px;border-top:none;background:#ffdb88;color:#102b46;border-radius:10px;padding:9px 10px}
 .v4-home .v4-info button.v4-cutoff:hover{background:#ffe5aa;color:#102b46}
+@keyframes lunggi-cutoff-pulse{
+  0%,100%{background-color:#ffdb88}
+  50%{background-color:#ff9e77}
+}
+@media screen and (prefers-reduced-motion:no-preference){
+  .v4-home .v4-info button.v4-cutoff.cutoff-active{animation:lunggi-cutoff-pulse 3.6s ease-in-out infinite}
+}
+@media screen and (prefers-reduced-motion:reduce){
+  .v4-home .v4-info button.v4-cutoff.cutoff-active{background-color:#ffaf80;box-shadow:inset 4px 0 #bc521e}
+}
 .v4-home .v4-cutoff strong{margin:0;text-align:left;font-size:14px}
 @media(max-width:1100px){
 html:not([data-lg-classic]) .v4-home .v4-info{grid-template-columns:1fr;gap:4px;padding:12px}
@@ -8370,10 +8380,25 @@ html:not([data-lg-classic]) .v4-home .v4-info{grid-template-columns:1fr;gap:4px;
 (()=>{
 const main=document.querySelector('#main-content'),root=document.documentElement;
 let open='',period='';
+let cutoffTimer;
+function refreshCutoffMarkers(){
+ clearTimeout(cutoffTimer);
+ const now=Date.now();
+ let next=Infinity;
+ for(const card of main.querySelectorAll('.v4-cutoff[data-cutoff-end]')){
+  const end=Number(card.dataset.cutoffEnd);
+  card.classList.toggle('cutoff-active',now<end);
+  if(now<end)next=Math.min(next,end);
+ }
+ if(Number.isFinite(next))cutoffTimer=setTimeout(refreshCutoffMarkers,Math.min(next-now,86400000));
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshCutoffMarkers()});
+window.addEventListener('pageshow',refreshCutoffMarkers);
+window.addEventListener('focus',refreshCutoffMarkers);
 function paint(){
  if(root.hasAttribute('data-lg-classic'))return;
  const home=main.querySelector('.lg-home.lx');
- if(!home){open='';return}
+ if(!home){clearTimeout(cutoffTimer);open='';return}
  if(home.classList.contains('v4-home'))return;
  const find=s=>home.querySelector(s);
  const nav=[...document.querySelectorAll('#desktop-nav .nav-btn')].filter(b=>b.getAttribute('onclick')!=="setTab('anggaran')").slice(1,7);
@@ -8457,11 +8482,14 @@ function paint(){
  for(const [key,name,when,prior] of deadlines){
   const date=when.toLocaleDateString('id-ID',{day:'2-digit',month:'long',year:'numeric'});
   const button=make('button','v4-cutoff');
+  // Tanggal pada kartu berlaku sampai pukul 00.00 WIB hari berikutnya.
+  button.dataset.cutoffEnd=Date.UTC(when.getFullYear(),when.getMonth(),when.getDate()+1)-7*3600000;
   if(prior)button.onclick=()=>{switchYear(prior);if(getPeriodMonthIdx()!==11)switchPeriod('Desember '+prior);setTab(key)};
   else button.dataset.lgTab=key;
   button.append(make('span','',name),make('strong','',date));
   info.append(button)
  }
+ refreshCutoffMarkers();
  const more=make('div','v4-secondary v4-ui');
  for(const [key,label] of [['analysis','Analisis Lapkin Interim'],['calendar','Kalender perencana']]){
   const b=make('button','btn btn-sm',label);bind(b,key);more.append(b)
