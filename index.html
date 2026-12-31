@@ -8576,6 +8576,37 @@ paint()
       ? Date.parse(response.headers.get('last-modified')) : NaN;
   }
 
+  function currentCutoff(source) {
+    return source.includes('id="main-content"') && source.includes('id="lunggi-view-updates"') &&
+      /\.v4-cutoff\.cutoff-active\s*\{[^{}]*\banimation\s*:\s*lunggi-cutoff-pulse\s+2s\s/.test(source) &&
+      source.trimEnd().endsWith('</html>');
+  }
+
+  // Segarkan cache HTTP alamat awal setelah pemuatan lewat tautan berversi.
+  const entries = new Set([new URL('./', url).href]);
+  const entry = new URL(url);
+  entry.hash = '';
+  if (entry.searchParams.has('_lunggi_v')) {
+    entry.searchParams.delete('_lunggi_v');
+    if (![...entry.searchParams.keys()].some(k => k !== 'cutoff')) entries.add(entry.href);
+  }
+  entries.delete(url.href.split('#')[0]);
+  async function refreshEntries(options) {
+    for (const href of entries) {
+      // Pemeriksaan lokal tidak mengunduh halaman lagi jika salinannya masih berlaku.
+      const request = {...options, mode:'same-origin'};
+      const cached = await fetch(href, {...request, cache:'only-if-cached'}).catch(() => null);
+      if (cached && htmlTime(cached) >= current && currentCutoff(await cached.text())) {
+        entries.delete(href);
+        continue;
+      }
+      if (cached?.status === 504) { entries.delete(href); continue; }
+      if (options.signal.aborted) return;
+      const page = await fetch(href, {...request, cache:cached?.ok ? 'reload' : 'no-cache'});
+      if (htmlTime(page) >= current && currentCutoff(await page.text())) entries.delete(href);
+    }
+  }
+
   async function check() {
     if (busy || document.hidden || !navigator.onLine) return;
     if (Date.now() - lastCheck < interval - 250 && !pending) return;
@@ -8590,7 +8621,11 @@ paint()
       const options = {signal:controller.signal, redirect:'error', credentials:'same-origin'};
       const response = await fetch(probe, {...options, method:'HEAD', cache:'no-store'});
       const version = htmlTime(response);
-      if (!(version > current)) { pending = 0; return; }
+      if (!(version > current)) {
+        pending = 0;
+        if (version === current && entries.size) await refreshEntries(options);
+        return;
+      }
       pending = version;
       if (editing()) return;
       pending = 0;
@@ -8602,8 +8637,7 @@ paint()
       const page = await fetch(next, {...options, cache:'reload'});
       if (htmlTime(page) !== version) return;
       const source = await page.text();
-      if (!source.includes('id="main-content"') || !source.includes('id="lunggi-view-updates"') ||
-          !source.trimEnd().endsWith('</html>')) return;
+      if (!currentCutoff(source)) return;
       if (editing()) { pending = version; return; }
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
       if (saved && (saved.currentPeriod !== state.currentPeriod || saved.activeYear !== state.activeYear)) return;
@@ -8621,7 +8655,13 @@ paint()
     resume();
     check();
     setInterval(check, interval);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+    function recheck() {
+      if (document.hidden || busy || Date.now() - lastCheck < 1500) return;
+      lastCheck = 0;
+      check();
+    }
+    document.addEventListener('visibilitychange', recheck);
+    window.addEventListener('pageshow', event => { if (event.persisted) recheck(); });
     window.addEventListener('online', () => { lastCheck = 0; check(); });
     // Setelah formulir ditutup, periksa kembali tanpa menunggu satu siklus penuh.
     setInterval(() => {
