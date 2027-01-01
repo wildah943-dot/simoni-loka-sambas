@@ -8628,19 +8628,30 @@ paint()
     }
   }
 
-  async function check() {
-    if (busy || document.hidden || !navigator.onLine) return;
-    if (Date.now() - lastCheck < interval - 250 && !pending) return;
+  // Saat tab kembali aktif, jangan tunggu pemeriksaan berkala atau respons lama.
+  let activeProbe = null, wakePending = false;
+  async function check(wake = false) {
+    if (document.hidden || !navigator.onLine) return;
+    if (busy) {
+      if (wake) {
+        wakePending = true;
+        activeProbe?.abort();
+      }
+      return;
+    }
+    if (!wake && Date.now() - lastCheck < interval - 250 && !pending) return;
     if (pending && editing()) return;
     busy = true;
     lastCheck = Date.now();
     const controller = new AbortController();
+    activeProbe = controller;
     const timeout = setTimeout(() => controller.abort(), 15000);
     try {
       const probe = new URL(location.pathname, location.origin);
-      probe.searchParams.set('_lunggi_check', Math.floor(lastCheck / interval));
+      probe.searchParams.set('_lunggi_check', wake ? 'resume-' + lastCheck : Math.floor(lastCheck / interval));
       const options = {signal:controller.signal, redirect:'error', credentials:'same-origin'};
       const response = await fetch(probe, {...options, method:'HEAD', cache:'no-store'});
+      if (controller.signal.aborted) return;
       const version = htmlTime(response);
       if (!(version > current)) {
         pending = 0;
@@ -8658,7 +8669,7 @@ paint()
       const page = await fetch(next, {...options, cache:'reload'});
       if (htmlTime(page) !== version) return;
       const source = await page.text();
-      if (!currentCutoff(source)) return;
+      if (controller.signal.aborted || !currentCutoff(source)) return;
       if (editing()) { pending = version; return; }
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
       if (saved && (saved.currentPeriod !== state.currentPeriod || saved.activeYear !== state.activeYear)) return;
@@ -8670,20 +8681,34 @@ paint()
     finally {
       clearTimeout(timeout);
       busy = false;
+      activeProbe = null;
+      if (wakePending) {
+        wakePending = false;
+        check(true);
+      }
     }
   }
   function start() {
     resume();
     check();
     setInterval(check, interval);
+    // Satu pemeriksaan langsung per aktivasi, meski beberapa peristiwa tiba bersamaan.
+    let armed = true;
+    function arm() { armed = true; }
     function recheck() {
-      if (document.hidden || busy || Date.now() - lastCheck < 1500) return;
-      lastCheck = 0;
-      check();
+      if (!armed || document.hidden || !navigator.onLine) return;
+      armed = false;
+      check(true);
     }
-    document.addEventListener('visibilitychange', recheck);
+    document.addEventListener('visibilitychange', () => document.hidden ? arm() : recheck());
+    document.addEventListener('freeze', arm);
+    document.addEventListener('resume', recheck);
+    window.addEventListener('pagehide', arm);
     window.addEventListener('pageshow', event => { if (event.persisted) recheck(); });
-    window.addEventListener('online', () => { lastCheck = 0; check(); });
+    window.addEventListener('blur', arm);
+    window.addEventListener('focus', recheck);
+    window.addEventListener('offline', arm);
+    window.addEventListener('online', () => { arm(); recheck(); });
     // Setelah formulir ditutup, periksa kembali tanpa menunggu satu siklus penuh.
     setInterval(() => {
       if (pending && !busy && Date.now() - lastCheck > 2500 && !editing()) check();
