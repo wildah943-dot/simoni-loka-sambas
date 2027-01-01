@@ -3617,6 +3617,52 @@ function auditGuard(home){
  home.querySelector('.lg-agenda')?.lastElementChild?.remove()
 }
 
+// Penutupan Desember 2026: hanya empat dokumen Pemantauan dari pembacaan baru.
+const december2026 = (() => {
+  const from = 'Desember 2026', to = 'Januari 2027';
+  const key = STORAGE_KEY + ':pemantauan:2026-12:selesai';
+  let done = false;
+  function pending(calendar = wibYear()) {
+    return calendar === 2027 && !window.__SIMONI_PRELOAD_STATE__ &&
+      !done && safeStorageGet(key) !== to;
+  }
+  function waiting() {
+    return getActiveYear() === 2026 && state.currentPeriod === from && pending();
+  }
+  function initial(calendar) {
+    return pending(calendar) ? {year:2026, period:from} : readPeriodChoice(calendar);
+  }
+  function complete(stage, results) {
+    if (stage.currentPeriod !== from || results.length !== 3 ||
+        !results.every(r => r.status === 'fulfilled')) return false;
+    const {caput, rapk, rhpk} = stage;
+    if (caput.length !== 17 || rapk.length !== 24 || rhpk.length !== 7 ||
+        ![...caput, ...rapk, ...rhpk].every(x => x.status === 'terverifikasi')) return false;
+    const indicators = rhpk.flatMap(team => team.liveIndicators || []);
+    const filled = new Set(indicators.filter(i => i.filled && !i.deferred).map(i => i.code));
+    return indicators.length === 24 && filled.size === 24 &&
+      rapk.every(x => x._sheetPeriod === from && x._hasValue && filled.has(x.kode));
+  }
+  async function consider(stage, results, ref, token) {
+    const current = () => token === auditRun && state === ref && waiting() &&
+      !document.hidden && navigator.onLine !== false;
+    try {
+      if (!current() || !complete(stage, results)) return;
+      const stamp = sourceStamp();
+      if (!await eaLive.decemberComplete() || !current() || stamp !== sourceStamp()) return;
+      if (_docUploadBusy || syncRuntime.syncing || initLunggiSignals.isEditing?.() ||
+          state.activeTab === 'settings' || document.querySelector('#modal-root.open,dialog[open]')) return;
+      switchYear(2027, {period:to, silent:true});
+      if (getActiveYear() === 2027 && state.currentPeriod === to) {
+        savePeriodChoice(to);
+        safeStorageSet(key, to);
+        done = true;
+      }
+    } catch (_) { /* Periksa lagi pada sinkronisasi berikutnya. */ }
+  }
+  return {initial, waiting, consider};
+})();
+
 async function syncAllLiveFromGoogleSheets(opts={}){
  const rt=liveSheetsRuntime,p=state.currentPeriod,yr=getActiveYear(),m=getPeriodMonthIdx(),ref=state;
  if(yr>2027&&!yearProfiles.has(yr-1)&&m===0&&!state.yearArchives[yr-1]){
@@ -3636,7 +3682,7 @@ async function syncAllLiveFromGoogleSheets(opts={}){
  const groups=l.map===map?l.groups||{}:{};
  const view=auditView={period:p,ref,groups,notes:l.notes||[],frozen:!!l.frozen};
  Object.assign(rt,{period:p,ref,map,inFlight:false,status:'idle',caputOk:false,rhpkOk:false,rapkOk:false,lastSyncAt:'',rapkNote:''});
- if(l.frozen){restoreGood();rt.status='locked';render();if(!opts.silent)showToast('Arsip lokal terkunci. Buka revisi di Pengaturan.','info');return}
+ if(l.frozen){restoreGood();rt.status='locked';render();if(!opts.silent)showToast('Arsip lokal terkunci. Buka revisi di Pengaturan.','info');if(!december2026.waiting())return}
  const before=sourceStamp(),stage={currentPeriod:p,portalLinks:copyAudit(state.portalLinks)},cache=new Map();
  for(const k of auditGroups)stage[k]=copyAudit(state[k]);
  rt.inFlight=true;rt.status='syncing';updateLiveSyncBadgeUi();
@@ -3659,6 +3705,15 @@ async function syncAllLiveFromGoogleSheets(opts={}){
    verifySheet(result.ok&&lines.length===(k==='caput'?stage.caput.length:stage.rapk.length),'Sumber tidak lengkap');
    return lines
   }));
+  // Periksa salinan baru tanpa menulis ulang arsip terkunci.
+  if (l.frozen) {
+    if (token === auditRun) {
+      rt.status = 'locked';
+      if (ref === state && sourceStamp() === before && ledger().frozen)
+        void december2026.consider(stage, results, ref, token);
+    }
+    return;
+  }
   if(token!==auditRun||ref!==state||state.currentPeriod!==p||sourceStamp()!==before||ledger().frozen){if(token===auditRun&&!ledger().frozen){rt.status='error';setTimeout(()=>syncAllLiveFromGoogleSheets({silent:true}),500)}return}
   const at=auditNow(),history=l.history||[];
   auditGroups.forEach((k,i)=>{
@@ -3687,6 +3742,7 @@ async function syncAllLiveFromGoogleSheets(opts={}){
     const old=document.getElementById('audit-details');
     if(old){const open=old.open;old.outerHTML=auditPanel();document.getElementById('audit-details').open=open}
   }else render();
+  if (valid === 3) void december2026.consider(stage, results, ref, token);
   if(!opts.silent)showToast(auditMessage(),valid===3&&!view.notes.length?'success':'warning')
  }catch(err){if(token===auditRun){rt.status='error';rt.rapkNote='Pemeriksaan belum selesai';console.warn(err)}}
  finally{if(token===auditRun){rt.inFlight=false;updateLiveSyncBadgeUi();document.dispatchEvent(new Event('lunggi-sync'))}}
@@ -5380,7 +5436,7 @@ function switchYear(targetYear, opts = {}) {
   if(!state.availableYears.includes(yr))state.availableYears.push(yr);
   ++auditRun;
   openYear(yr);
-  if (opts.boot && opts.period) selectPeriodData(opts.period);
+  if (opts.period && getPeriodsForYear(yr).includes(opts.period)) selectPeriodData(opts.period);
   else if(opts.calendar||yr<wibYear())selectPeriodData(getDefaultReportingPeriod(yr));
   if (!opts.boot && !opts.calendar && !opts.silent) savePeriodChoice(state.currentPeriod);
   _uploadHubOpen=yr>2026&&!state.docMeta.pk;
@@ -6154,15 +6210,30 @@ const eaLive = (() => {
   window.addEventListener('focus',refresh);
   window.addEventListener('online',()=>update(true));
   setInterval(refresh,300000);
-  return {mount};
+  async function decemberComplete() {
+    const codes = createOfficialCaputList().map(row => row.kode);
+    if (codes.length !== 17 || new Set(codes).size !== 17) return false;
+    const {url, gid} = anggaranSource(11);
+    const data = await read({id:extractGoogleSheetInfo(url).id, gid, month:11, codes});
+    return codes.every(code => {
+      const values = data.get(code);
+      return values?.length === 3 && values.every(Number.isFinite);
+    });
+  }
+  return {mount, decemberComplete};
 })();
 
-function renderAnggaran() {
+function anggaranSource(month) {
   const gids = ["0","1037342136","2023430748","817764477","588616281","1883300997","231313506","528183630","373236387","1152984427","945635046","1351081927"];
-  const month = getPeriodsForYear(2026).indexOf(state.currentPeriod);
-  if (getActiveYear() !== 2026 || month < 0) return '<div class="card card-pad">Tautan anggaran untuk periode ini belum tersedia.</div>';
   const gid = gids[month];
   const url = 'https://docs.google.com/spreadsheets/d/1s5q13FiD_wvhbIX0Vf-4wrtXZTaS8IB5_N2Xads4oGU/edit?gid=' + gid + '#gid=' + gid;
+  return {gid, url};
+}
+
+function renderAnggaran() {
+  const month = getPeriodsForYear(2026).indexOf(state.currentPeriod);
+  if (getActiveYear() !== 2026 || month < 0) return '<div class="card card-pad">Tautan anggaran untuk periode ini belum tersedia.</div>';
+  const {gid, url} = anggaranSource(month);
   // Tautan sel tetap dapat dibuka dari setiap angka.
   const cols = month < 3 ? ['G','H','I'] : ['H','I','J'];
   const fields = ['Target Anggaran','Realisasi Anggaran','Capaian'];
@@ -7165,7 +7236,7 @@ function bootSimoni() {
     initTheme();
     const calendar=wibYear();
     maintainYears(calendar);
-    const choice = readPeriodChoice(calendar);
+    const choice = december2026.initial(calendar);
     const targetYear = choice?.year ?? calendar;
     const updating = new URL(location.href).searchParams.has('_lunggi_v');
     if (getActiveYear() !== targetYear && (choice || !updating || state.calendarYear !== calendar)) {
