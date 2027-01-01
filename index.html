@@ -2629,6 +2629,35 @@ function saveState(opts = {}) {
   }
 }
 
+// Pilihan periode hanya untuk peramban ini, terpisah dari arsip dan sinkronisasi.
+const PERIOD_CHOICE_KEY = STORAGE_KEY + ':selected-period:v1';
+function savePeriodChoice(period) {
+  try {
+    localStorage.setItem(PERIOD_CHOICE_KEY, period);
+  } catch (_) {
+    try { sessionStorage.setItem(PERIOD_CHOICE_KEY, period); } catch (_) {}
+    return;
+  }
+  try { sessionStorage.removeItem(PERIOD_CHOICE_KEY); } catch (_) {}
+}
+function readPeriodChoice(calendar) {
+  let period;
+  try { period = sessionStorage.getItem(PERIOD_CHOICE_KEY); } catch (_) {}
+  period = period || safeStorageGet(PERIOD_CHOICE_KEY);
+  // Sekali saat pembaruan, pertahankan periode nondefault dari versi sebelumnya.
+  if (period === null && calendar) {
+    const previous = !freshSessionData && !window.__SIMONI_PRELOAD_STATE__ &&
+      state.calendarYear === calendar && state.currentPeriod !== getDefaultReportingPeriod(calendar) &&
+      getPeriodsForYear().includes(state.currentPeriod);
+    period = previous ? state.currentPeriod : 'auto';
+    savePeriodChoice(period);
+  }
+  if (!period || period === 'auto') return null;
+  const year = Number(period.slice(-4));
+  if (!Number.isInteger(year) || year < 2026 || !getPeriodsForYear(year).includes(period)) return null;
+  return { year, period };
+}
+
 function selectPeriodData(newPeriod,initial=false) {
   if (!newPeriod || (!initial && newPeriod === state.currentPeriod)) return;
   if(!initial) snapshotCurrentPeriod();
@@ -2649,6 +2678,7 @@ function selectPeriodData(newPeriod,initial=false) {
 function switchPeriod(newPeriod) {
   if(!newPeriod || newPeriod===state.currentPeriod)return;
   selectPeriodData(newPeriod);
+  savePeriodChoice(state.currentPeriod);
   restoreGood();liveSheetsRuntime.status="idle";
   saveState();
   render();
@@ -5287,7 +5317,7 @@ function checkNewYear(){
  if(y<=observedYear||document.hidden||_docUploadBusy||document.querySelector('#modal-root.open'))return;
  observedYear=y;state.calendarYear=y;
  maintainYears(y);
- if(getActiveYear()===y-1)switchYear(y,{calendar:true});
+  if(getActiveYear()===y-1 && !readPeriodChoice())switchYear(y,{calendar:true});
 }
 
 function snapshotActiveYear() {
@@ -5319,7 +5349,9 @@ function switchYear(targetYear, opts = {}) {
   if(!state.availableYears.includes(yr))state.availableYears.push(yr);
   ++auditRun;
   openYear(yr);
-  if(opts.calendar||yr<wibYear())selectPeriodData(getDefaultReportingPeriod(yr));
+  if (opts.boot && opts.period) selectPeriodData(opts.period);
+  else if(opts.calendar||yr<wibYear())selectPeriodData(getDefaultReportingPeriod(yr));
+  if (!opts.boot && !opts.calendar && !opts.silent) savePeriodChoice(state.currentPeriod);
   _uploadHubOpen=yr>2026&&!state.docMeta.pk;
   liveSheetsRuntime.status='idle';
   liveSheetsRuntime.inFlight=false;
@@ -7102,8 +7134,11 @@ function bootSimoni() {
     initTheme();
     const calendar=wibYear();
     maintainYears(calendar);
-    if(getActiveYear()!==calendar&&(!new URL(location.href).searchParams.has('_lunggi_v')||state.calendarYear!==calendar)){
-      switchYear(calendar,{calendar:true,silent:true,boot:true,skipRender:true});
+    const choice = readPeriodChoice(calendar);
+    const targetYear = choice?.year ?? calendar;
+    const updating = new URL(location.href).searchParams.has('_lunggi_v');
+    if (getActiveYear() !== targetYear && (choice || !updating || state.calendarYear !== calendar)) {
+      switchYear(targetYear, {calendar:!choice, period:choice?.period, silent:true, boot:true, skipRender:true});
       freshSessionData=false;
     }
     state.calendarYear=calendar;
@@ -7111,9 +7146,10 @@ function bootSimoni() {
     document.addEventListener('visibilitychange',checkNewYear);
     window.addEventListener('focus',checkNewYear);
     const activeYear=getActiveYear(),today=getDefaultReportingPeriod(activeYear);
-    // Buka bulan WIB saat ini, pertahankan pilihan manual saat pembaruan otomatis.
-    if(freshSessionData)selectPeriodData(today,true);
-    else if(!new URL(location.href).searchParams.has('_lunggi_v') && !window.__SIMONI_PRELOAD_STATE__ &&
+    // Pulihkan pilihan sebelum tampilan dan sinkronisasi pertama.
+    if (choice) selectPeriodData(choice.period, freshSessionData);
+    else if(freshSessionData)selectPeriodData(today,true);
+    else if(!updating && !window.__SIMONI_PRELOAD_STATE__ &&
             today.endsWith(' '+new Intl.DateTimeFormat('en-GB',{year:'numeric',timeZone:'Asia/Jakarta'}).format(new Date()))) {
       selectPeriodData(today);
     }
