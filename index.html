@@ -1318,6 +1318,10 @@ tbody tr:hover { background: color-mix(in srgb, var(--surface-subtle) 50%, trans
   gap: 10px;
 }
 
+/* Hanya selama pemeriksaan periode. Jangan tampilkan bulan yang belum dipastikan. */
+#lunggi-period-state[hidden]{display:none!important}
+html[data-period-check] :is(#main-content,.topbar-actions,#desktop-nav,#mobile-nav,.sidebar-progress,.robot-fab,#print-period-line){visibility:hidden!important;pointer-events:none!important}
+
 /* Multi-Year 2026/2027 Data Upload Hub */
 .year-pill-group {
   display: inline-flex;
@@ -1703,6 +1707,7 @@ tbody tr:hover { background: color-mix(in srgb, var(--surface-subtle) 50%, trans
           <p id="print-period-line" style="margin-top:6px; font-weight:700; color:#003B73;"></p>
         </div>
 
+        <div id="lunggi-period-state" class="card card-pad" role="status" hidden></div>
         <div id="main-content"></div>
 
         <!-- Blok Tanda Tangan Resmi saat Cetak/PDF -->
@@ -3621,16 +3626,99 @@ function auditGuard(home){
 const december2026 = (() => {
   const from = 'Desember 2026', to = 'Januari 2027';
   const key = STORAGE_KEY + ':pemantauan:2026-12:selesai';
-  let done = false;
-  function pending(calendar = wibYear()) {
-    return calendar === 2027 && !window.__SIMONI_PRELOAD_STATE__ &&
-      !done && safeStorageGet(key) !== to;
+  const cookie = '__Secure-lunggi-dec26-closed=1';
+  let done = false, held = false, recovery, checking = 0;
+  const panel = () => document.getElementById('lunggi-period-state');
+  function closed() {
+    if (done || safeStorageGet(key) === to) return true;
+    try { if (sessionStorage.getItem(key) === to) return true; } catch (_) {}
+    try { return document.cookie.split(';').some(s => s.trim() === cookie); } catch (_) { return false; }
+  }
+  function remember() {
+    done = true;
+    savePeriodChoice(to);
+    safeStorageSet(key, to);
+    if (safeStorageGet(key) === to) return;
+    try { sessionStorage.setItem(key, to); } catch (_) {}
+    try { document.cookie = cookie + '; Max-Age=31536000; Path=/simoni-loka-sambas/; Secure; SameSite=None; Partitioned'; } catch (_) {}
+  }
+  function applies(calendar = wibYear()) {
+    return calendar === 2027 && !window.__SIMONI_PRELOAD_STATE__;
   }
   function waiting() {
-    return getActiveYear() === 2026 && state.currentPeriod === from && pending();
+    return getActiveYear() === 2026 && state.currentPeriod === from && applies() && !done;
   }
   function initial(calendar) {
-    return pending(calendar) ? {year:2026, period:from} : readPeriodChoice(calendar);
+    if (!applies(calendar)) return readPeriodChoice(calendar);
+    if (!closed()) return {year:2026, period:from};
+    done = true;
+    const choice = readPeriodChoice(calendar);
+    return !choice || choice.period === from ? {year:2027, period:to} : choice;
+  }
+  function hold() {
+    held = true;
+    document.documentElement.setAttribute('data-period-check','');
+    const el = panel();
+    el.hidden = false;
+    el.textContent = 'Menyinkronkan Google Sheets…';
+    clearTimeout(recovery);
+    recovery = setTimeout(unavailable, 15000);
+  }
+  function reveal() {
+    if (!held) return;
+    clearTimeout(recovery);
+    held = false;
+    try { render(); }
+    finally {
+      panel().hidden = true;
+      panel().textContent = '';
+      document.documentElement.removeAttribute('data-period-check');
+    }
+  }
+  function unavailable() {
+    if (!held) return;
+    clearTimeout(recovery);
+    const el = panel();
+    el.textContent = 'Periode belum dapat dikonfirmasi. ';
+    for (const [text,action] of [['Coba lagi',resume],['Buka data lokal',reveal]]) {
+      const button = document.createElement('button');
+      button.type = 'button'; button.className = 'btn btn-sm';
+      button.textContent = text; button.onclick = action;
+      el.append(button,' ');
+    }
+  }
+  function january() {
+    switchYear(2027, {period:to, silent:true});
+    if (getActiveYear() !== 2027 || state.currentPeriod !== to) return unavailable();
+    remember();
+    reveal();
+  }
+  function resume() {
+    if (!held || document.hidden) return;
+    if (!waiting()) return reveal();
+    if (closed()) return january();
+    if (navigator.onLine === false) return unavailable();
+    if (checking && checking === auditRun) return;
+    hold();
+    syncAllLiveFromGoogleSheets({silent:true,reason:'period-check'}).catch(unavailable);
+  }
+  function start() {
+    if (!waiting()) return;
+    hold();
+    const pause = () => {
+      if (!held && waiting() && state.activeTab === 'overview' && !_docUploadBusy &&
+          !document.querySelector('#modal-root.open,dialog[open]') &&
+          !document.activeElement?.matches('input,textarea,[contenteditable=true]')) hold();
+    };
+    document.addEventListener('visibilitychange', () => document.hidden ? pause() : resume());
+    window.addEventListener('pagehide',pause);
+    window.addEventListener('pageshow',e=>{if(e.persisted) resume();});
+    window.addEventListener('storage',e=>{
+      if (e.key !== key || e.newValue !== to || document.hidden) return;
+      if (held) resume();
+      else if (waiting() && state.activeTab === 'overview' && !_docUploadBusy &&
+               !syncRuntime.syncing && !initLunggiSignals.isEditing?.()) january();
+    });
   }
   function complete(stage, results) {
     if (stage.currentPeriod !== from || results.length !== 3 ||
@@ -3644,23 +3732,42 @@ const december2026 = (() => {
       rapk.every(x => x._sheetPeriod === from && x._hasValue && filled.has(x.kode));
   }
   async function consider(stage, results, ref, token) {
-    const current = () => token === auditRun && state === ref && waiting() &&
-      !document.hidden && navigator.onLine !== false;
+    if (!waiting()) return reveal();
+    const current = () => token === auditRun && state === ref && waiting();
+    if (!current()) return;
+    checking = token;
     try {
-      if (!current() || !complete(stage, results)) return;
-      const stamp = sourceStamp();
-      if (!await eaLive.decemberComplete() || !current() || stamp !== sourceStamp()) return;
-      if (_docUploadBusy || syncRuntime.syncing || initLunggiSignals.isEditing?.() ||
-          state.activeTab === 'settings' || document.querySelector('#modal-root.open,dialog[open]')) return;
-      switchYear(2027, {period:to, silent:true});
-      if (getActiveYear() === 2027 && state.currentPeriod === to) {
-        savePeriodChoice(to);
-        safeStorageSet(key, to);
-        done = true;
+      if (document.hidden) return;
+      if (held && closed()) return january();
+      if (navigator.onLine === false) return unavailable();
+      if (!complete(stage, results)) {
+        // Sumber gagal dibaca belum membuktikan ada isian kosong.
+        const missing = results.some((r,i) => r.status === 'fulfilled' &&
+          stage[auditGroups[i]].some(x => x.status !== 'terverifikasi'));
+        if (missing || results.every(r => r.status === 'fulfilled')) reveal();
+        else unavailable();
+        return;
       }
-    } catch (_) { /* Periksa lagi pada sinkronisasi berikutnya. */ }
+      const stamp = sourceStamp();
+      const ready = await eaLive.decemberComplete();
+      if (!current() || document.hidden) return;
+      if (navigator.onLine === false) return unavailable();
+      if (stamp !== sourceStamp()) {
+        if (held) setTimeout(resume, 0);
+        return;
+      }
+      if (!ready) return reveal();
+      if (_docUploadBusy || syncRuntime.syncing || (!held && initLunggiSignals.isEditing?.()) ||
+          (!held && state.activeTab === 'settings') || document.querySelector('#modal-root.open,dialog[open]')) return unavailable();
+      january();
+    } catch (_) { if (current()) unavailable(); }
+    finally {
+      if (checking === token) checking = 0;
+      // Data yang masuk dari tab lain dapat mengganti salinan yang sedang diperiksa.
+      if (held && !document.hidden && token === auditRun && state !== ref) setTimeout(resume, 0);
+    }
   }
-  return {initial, waiting, consider};
+  return {initial, waiting, consider, start, resume, unavailable, holding:()=>held};
 })();
 
 async function syncAllLiveFromGoogleSheets(opts={}){
@@ -3737,14 +3844,20 @@ async function syncAllLiveFromGoogleSheets(opts={}){
   if(valid===3){rt.lastSyncAt=at;state.lastSyncedAt=at+' (Live Sheets)'}
   if(!writeLedger({...l,map,groups,notes:view.notes,history:history.slice(-80)}))showToast('Salinan valid tidak tersimpan pada peramban ini.','warning');
   rt.inFlight=false;
+  // Saat pertama dibuka, selesaikan keputusan periode sebelum menyiarkan keadaan ke tab lain.
+  const checkedBeforeSave = december2026.holding() && valid === 3;
+  if (checkedBeforeSave) {
+    await december2026.consider(stage, results, ref, token);
+    if (token !== auditRun || state !== ref || ledger().frozen) return;
+  }
   if(valid)saveState({fromRemote:true,skipCloud:true});
   if(state.activeTab==='settings'){
     const old=document.getElementById('audit-details');
     if(old){const open=old.open;old.outerHTML=auditPanel();document.getElementById('audit-details').open=open}
-  }else render();
-  if (valid === 3) void december2026.consider(stage, results, ref, token);
+  }else if (!checkedBeforeSave) render();
+  if (!checkedBeforeSave && (valid === 3 || december2026.holding())) void december2026.consider(stage, results, ref, token);
   if(!opts.silent)showToast(auditMessage(),valid===3&&!view.notes.length?'success':'warning')
- }catch(err){if(token===auditRun){rt.status='error';rt.rapkNote='Pemeriksaan belum selesai';console.warn(err)}}
+ }catch(err){if(token===auditRun){rt.status='error';rt.rapkNote='Pemeriksaan belum selesai';december2026.unavailable();console.warn(err)}}
  finally{if(token===auditRun){rt.inFlight=false;updateLiveSyncBadgeUi();document.dispatchEvent(new Event('lunggi-sync'))}}
 }
 
@@ -3845,7 +3958,8 @@ function initLunggiSignals(endpoint) {
 
 function initLiveSheetsAutoSync() {
   // 1. Sinkron otomatis saat halaman dibuka
-  setTimeout(() => syncAllLiveFromGoogleSheets({ silent: true, reason: 'boot' }), 220);
+  if (december2026.holding()) december2026.resume();
+  else setTimeout(() => syncAllLiveFromGoogleSheets({ silent: true, reason: 'boot' }), 220);
 
   // 2. Sinkron otomatis berkala tiap 5 menit saat tab aktif
   clearInterval(liveSheetsRuntime.autoTimer);
@@ -7217,6 +7331,7 @@ function renderMain() {
 }
 
 function render() {
+  if (december2026.holding()) return;
   if(state.activeTab==="settings"&&!settingsGate.allowed())state.activeTab="overview";
   enforceDates();
   applyMasterLabels();
@@ -7256,12 +7371,14 @@ function bootSimoni() {
       selectPeriodData(today);
     }
     restoreGood();
+    december2026.start();
     render();
     initRealtimeListeners();
     initLiveSheetsAutoSync();
     labelSync.start();
     initLunggiSignals('https://lunggi-sambas-default-rtdb.asia-southeast1.firebasedatabase.app/lunggi/revision.json');
   } catch (err) {
+    december2026.unavailable();
     const el = document.getElementById('main-content');
     if (el) {
       el.innerHTML = `<div class="card card-pad" style="border-color:#e11d48;"><h3 style="margin:0 0 6px; color:#e11d48;">Info Diagnostik LUNGGI</h3><p style="font-size:12.5px; margin:0;">${String(err && err.stack ? err.stack : err)}</p></div>`;
