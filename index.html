@@ -2123,6 +2123,63 @@ const DEFAULT_TEAM_FUNGSI = {
   syamsul: 'Tata Usaha'
 };
 
+// Desember 2026: kenali daftar sebelum revisi PK, termasuk salinan per bulan.
+function restoreDecemberIku(s) {
+  const period = 'Desember 2026';
+  if (s.activeYear !== 2026 || s.currentPeriod !== period) return false;
+  const key = v => String(v || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const legacy = rows => Array.isArray(rows) && rows.length > 24 &&
+    rows.some(x => key(x.kode)==='iku22' && key(x.nama).includes('dokumensakipupt')) &&
+    rows.some(x => key(x.kode)==='iku23' && key(x.nama).includes('efisiensipenggunaananggaran')) &&
+    rows.some(x => key(x.kode)==='iku24' && key(x.nama).includes('kearsipan'));
+  const snap = s.periodSnapshots?.[period];
+  const active = legacy(s.rapk), saved = legacy(snap?.rapk);
+  if (!active && !saved) return false;
+  const base = STORAGE_KEY + ':cadangan-iku:2026-12:';
+  try {
+    // Jangan timpa arsip final atau daftar lama jika cadangan gagal disimpan.
+    const audit = JSON.parse(localStorage.getItem(STORAGE_KEY + ':valid3:' + period));
+    if (audit?.frozen || localStorage.getItem(STORAGE_KEY + ':final-year:2026')) return true;
+    const backup = obj => {
+      const data = JSON.stringify({period, rapk:obj.rapk, rhpk:obj.rhpk});
+      for (let i=1; i<=50; i++) {
+        const id = base + i, old = localStorage.getItem(id);
+        if (old===data) return true;
+        if (old===null) {
+          localStorage.setItem(id,data);
+          return localStorage.getItem(id)===data;
+        }
+      }
+      return false;
+    };
+    if ((active && !backup(s)) || (saved && !backup(snap))) return true;
+  } catch (_) { return true; }
+  const defaults = createDefaultData();
+  function repair(obj) {
+    const before = obj.rapk;
+    // Ikuti daftar resmi. Jangan salin realisasi maupun status berdasarkan nomor lama.
+    obj.rapk = defaults.rapk.map(row => {
+      const matches = before.filter(x => key(x.nama)===key(row.nama) && x.teamId===row.teamId);
+      const prev = matches.length===1 ? matches[0] : null;
+      return {...row, realisasi:0, _hasValue:false, status:'belum', updatedAt:'-',
+        kendala:'', rtl:'', catatanReviewer:prev?.catatanReviewer || '', buktiUrl:prev?.buktiUrl || row.buktiUrl};
+    });
+    obj.rhpk = defaults.rhpk.map(row => {
+      const prior = obj.rhpk?.find(x => x.teamId===row.teamId);
+      const count = obj.rapk.filter(x => x.teamId===row.teamId).length;
+      return {...row,...prior, indikatorCount:count, liveTotal:count, liveFilled:0, liveIndicators:[],
+        status:'belum', updatedAt:'-', checks:{tabulasi:false,rumus:false,bukti:false,simetris:false}};
+    });
+  }
+  if (saved) repair(snap);
+  if (active) {
+    repair(s);
+    s._pk24Migrated = true;
+    s._rhpkNovFilterVer = 24;
+  }
+  return false;
+}
+
 function ensureStateShape(obj) {
   if(Number(obj.activeYear)>2026){
     if(obj.multiyear!==1){
@@ -2177,7 +2234,8 @@ function ensureStateShape(obj) {
       obj._caput17Migrated = true;
     }
   }
-  if (Array.isArray(obj.rhpk)) {
+  const keepDecemberArchive = restoreDecemberIku(obj);
+  if (!keepDecemberArchive && Array.isArray(obj.rhpk)) {
     const defRhpkMap = Object.fromEntries(createDefaultData().rhpk.map(r => [r.teamId, r]));
     obj.rhpk.forEach(x => {
       if (!x.sheetUrl || !/^https?:\/\//i.test(String(x.sheetUrl))) x.sheetUrl = OFFICIAL_URLS.rhpk;
@@ -2191,7 +2249,7 @@ function ensureStateShape(obj) {
     });
     obj._rhpkNovFilterVer = 24;
   }
-  if (Array.isArray(obj.rapk)) {
+  if (!keepDecemberArchive && Array.isArray(obj.rapk)) {
     const curStr = String(obj.currentPeriod || getDefaultReportingPeriod(obj.activeYear));
     const mIdx = Math.max(0, MONTH_LIST_ID.findIndex(m => curStr.startsWith(m)));
     if (!obj._pk24Migrated && obj.activeYear === 2026) {
@@ -3254,6 +3312,7 @@ function readAudit(){
  return auditView={ref:state,period:state.currentPeriod,groups:l.map===inputId()?l.groups||{}:{},notes:l.notes||[],frozen:!!l.frozen}
 }
 function restoreGood(){
+ restoreDecemberIku(state);
  const l=ledger();
  if(l.map!==inputId()||!l.groups)return;
  for(const k of auditGroups){
