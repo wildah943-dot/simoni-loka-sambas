@@ -1685,6 +1685,7 @@ tbody tr:hover { background: color-mix(in srgb, var(--surface-subtle) 50%, trans
           </button>
 
           <select id="period-select" class="select" aria-label="Pilih Periode Pelaporan"></select>
+          <select id="home-year-select" class="select" aria-label="Pilih Tahun Anggaran" title="Pilih tahun anggaran" hidden></select>
 
           <button id="theme-toggle" class="btn" onclick="toggleTheme()" title="Ganti antara Tema Krem Emas &amp; Mode Gelap">🌙 Mode Gelap</button>
           <button class="btn" onclick="setTab('settings')" title="Pengaturan" aria-label="Pengaturan">⚙</button>
@@ -4628,7 +4629,19 @@ function renderChrome() {
 
   const pSel = document.getElementById('period-select');
   const yrPeriods = getPeriodsForYear();
-  pSel.innerHTML = yrPeriods.map(p => `<option value="${p}" ${p === state.currentPeriod ? 'selected' : ''}>${p}</option>`).join('');
+  const onHome = state.activeTab === 'overview';
+  const yearSel = document.getElementById('home-year-select');
+  yearSel.hidden = !onHome;
+  if (onHome) {
+    const activeYear = getActiveYear();
+    const currentYear = wibYear();
+    const years = new Set([2026, 2027, activeYear]);
+    for (let y = 2028; y <= currentYear; y++) years.add(y);
+    yearSel.replaceChildren(...[...years].sort((a, b) => a - b).map(y =>
+      new Option(String(y), String(y), y === activeYear, y === activeYear)));
+    yearSel.onchange = () => switchYear(Number(yearSel.value));
+  }
+  pSel.innerHTML = yrPeriods.map((p, i) => `<option value="${p}" ${p === state.currentPeriod ? 'selected' : ''}>${onHome ? MONTH_LIST_ID[i] : p}</option>`).join('');
   pSel.onchange = e => switchPeriod(e.target.value);
   updateSyncPill();
 
@@ -7244,7 +7257,8 @@ html #topbar-status-chip:hover{background:var(--lg-hover);color:var(--accent-blu
  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='%23657F9A' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")!important;
  padding-right:33px!important;max-width:100%;overflow:hidden;text-overflow:ellipsis
 }
-.topbar-actions #period-select{font-size:.875rem;font-weight:700;color:var(--text);padding-left:13px;background-repeat:no-repeat;background-position:right 10px center;max-width:none}
+.topbar-actions #period-select,.topbar-actions #home-year-select{font-size:.875rem;font-weight:700;color:var(--text);padding-left:13px;background-repeat:no-repeat;background-position:right 10px center;max-width:none}
+.topbar-actions #home-year-select[hidden]{display:none!important}
 .main-container{padding:24px var(--lg-shell) 36px;max-width:1560px;gap:0}
 #main-content>.animate-3d{animation:none!important;gap:var(--lg-gap)!important;padding-bottom:0!important}
 .lg-home~:is(.grid-12,.planner-grid){display:none!important}
@@ -7553,6 +7567,7 @@ html[data-theme=dark] :is(.badge,.tilt-card .depth-1 div[style*="color:#"],.tabl
  .lg-topname b{font-size:1rem}
  html[data-theme] .topbar-actions{width:100%;flex-wrap:nowrap;gap:5px}
  .topbar-actions #period-select{min-width:0;flex:1;width:0;padding-left:9px;padding-right:25px!important;background-position:right 6px center;font-size:.84rem}
+ .topbar-actions #home-year-select{min-width:0;flex:0 0 76px;width:76px;padding-left:9px;padding-right:24px!important;background-position:right 6px center;font-size:.84rem}
  .topbar-actions button.btn,.topbar-actions .robot-fab{height:40px;min-width:40px}
  #mobile-nav{gap:3px;padding-bottom:9px;scroll-snap-type:x proximity}
  #mobile-nav .btn{scroll-snap-align:center;padding-inline:10px}
