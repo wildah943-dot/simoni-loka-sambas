@@ -2631,7 +2631,30 @@ function saveState(opts = {}) {
 
 // Pilihan periode hanya untuk peramban ini, terpisah dari arsip dan sinkronisasi.
 const PERIOD_CHOICE_KEY = STORAGE_KEY + ':selected-period:v1';
+// Cadangan khusus sematan. Simpan hanya YYYY-MM pada partisi situs induk.
+const PERIOD_COOKIE = '__Secure-lunggi-period-v1=';
+function readEmbeddedPeriod() {
+  if (window.top === window || !window.isSecureContext) return null;
+  try {
+    const item = document.cookie.split(';').map(s => s.trim()).find(s => s.startsWith(PERIOD_COOKIE));
+    const parts = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(item?.slice(PERIOD_COOKIE.length) || '');
+    if (parts && Number(parts[1]) >= 2026) return getPeriodsForYear(Number(parts[1]))[Number(parts[2]) - 1];
+  } catch (_) {}
+  return null;
+}
+function saveEmbeddedPeriod(period) {
+  if (window.top === window || !window.isSecureContext || !period || period === 'auto') return;
+  const year = Number(period.slice(-4));
+  const month = getPeriodsForYear(year).indexOf(period) + 1;
+  if (!month || !Number.isInteger(year) || year < 2026) return;
+  try {
+    const value = year + '-' + String(month).padStart(2, '0');
+    document.cookie = PERIOD_COOKIE + value +
+      '; Max-Age=31536000; Path=/simoni-loka-sambas/; Secure; SameSite=None; Partitioned';
+  } catch (_) {}
+}
 function savePeriodChoice(period) {
+  saveEmbeddedPeriod(period);
   try {
     localStorage.setItem(PERIOD_CHOICE_KEY, period);
   } catch (_) {
@@ -2644,6 +2667,13 @@ function readPeriodChoice(calendar) {
   let period;
   try { period = sessionStorage.getItem(PERIOD_CHOICE_KEY); } catch (_) {}
   period = period || safeStorageGet(PERIOD_CHOICE_KEY);
+  if (!period || period === 'auto') {
+    const backup = readEmbeddedPeriod();
+    if (backup) {
+      period = backup;
+      if (calendar) safeStorageSet(PERIOD_CHOICE_KEY, backup);
+    }
+  }
   // Sekali saat pembaruan, pertahankan periode nondefault dari versi sebelumnya.
   if (period === null && calendar) {
     const previous = !freshSessionData && !window.__SIMONI_PRELOAD_STATE__ &&
@@ -2655,6 +2685,7 @@ function readPeriodChoice(calendar) {
   if (!period || period === 'auto') return null;
   const year = Number(period.slice(-4));
   if (!Number.isInteger(year) || year < 2026 || !getPeriodsForYear(year).includes(period)) return null;
+  if (calendar) saveEmbeddedPeriod(period);
   return { year, period };
 }
 
